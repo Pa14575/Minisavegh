@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101d35">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>MINISAVE Admin</title>
+<style>
+:root{--navy:#08172f;--blue:#173c63;--gold:#e8b94f;--bg:#f3f6fb;--muted:#64748b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#152238}
+header{background:var(--navy);color:#fff;padding:18px;display:flex;justify-content:space-between;align-items:center}
+header strong{font-size:20px;letter-spacing:1px}
+header span{color:var(--gold);font-size:12px}
+main{max-width:1100px;margin:25px auto;padding:0 15px}
+.panel{background:#fff;border-radius:14px;padding:20px;box-shadow:0 5px 22px #0b1b3210;margin-bottom:18px}
+.login-panel{max-width:430px;margin:60px auto}
+.muted{color:var(--muted);font-size:14px;line-height:1.5}
+label{display:block;margin:14px 0 7px;font-weight:700;font-size:13px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ccd5e1;border-radius:9px;font-size:16px;font-family:Arial,sans-serif;background:#fff}
+textarea{resize:vertical}
+button{border:0;border-radius:9px;padding:12px 15px;background:var(--gold);color:var(--navy);font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.full{width:100%;margin-top:16px}
+.secondary{background:var(--blue);color:#fff}
+.ghost{background:#eaf0f7;color:var(--navy)}
+.danger{background:#dc3545;color:#fff}
+.message{margin-top:12px;font-size:13px;color:#a12b2b}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:15px 0}
+.stat{background:#fff;border:1px solid #e5eaf1;border-radius:12px;padding:17px}
+.stat small{color:var(--muted)}
+.stat strong{display:block;font-size:23px;margin-top:9px;color:var(--navy);overflow-wrap:anywhere}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}
+nav button{background:#e7edf5;color:var(--navy)}
+nav button.active{background:var(--blue);color:#fff}
+.section{display:none}
+.section.active{display:block}
+.list-item{background:#f8fafc;border:1px solid #e5eaf1;padding:15px;border-radius:11px;margin-bottom:12px;overflow-wrap:anywhere}
+.list-item p{line-height:1.6;font-size:14px}
+.list-item button,.list-item input{margin-top:10px;margin-right:5px}
+.badge{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;background:#e5e7eb;color:#334155;text-transform:uppercase}
+.badge.pending{background:#fff3cd;color:#8a6100}
+.badge.approved{background:#d1f5df;color:#146c3a}
+.badge.rejected{background:#fde0e0;color:#a12b2b}
+.notice{background:#fff8e5;border:1px solid #f1d88e;padding:13px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:15px}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.team-grid img,#campaignBannerPreview{display:none;object-fit:cover;border-radius:12px;margin-top:12px}
+.team-grid img{width:120px;height:120px}
+#campaignBannerPreview{width:100%;max-width:400px;height:180px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <div><strong>MINISAVE</strong><br><span>ADMINISTRATION</span></div>
+  <span>PRIVATE ADMIN APP</span>
+</header>
+
+<main>
+
+<!-- LOGIN -->
+<section id="loginView" class="panel login-panel">
+  <h2>Admin sign in</h2>
+  <p class="muted">Sign in using your existing MINISAVE administrator account.</p>
+  <form id="loginForm">
+    <label for="email">Email</label>
+    <input id="email" type="email" required autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" type="password" required autocomplete="current-password">
+    <button class="full" type="submit">Sign in</button>
+  </form>
+  <p id="loginMessage" class="message"></p>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboardView" hidden>
+
+  <div class="topline">
+    <div><h2>Admin Overview</h2><p class="muted">Signed in as <span id="adminEmail"></span></p></div>
+    <button id="logoutBtn" class="ghost">Sign out</button>
+  </div>
+
+  <div class="notice">This dashboard manages MINISAVE administration. Customer wallet balances are not affected by reporting resets.</div>
+
+  <nav>
+    <button class="active" data-tab="overview">Overview</button>
+    <button data-tab="deposits">Deposits</button>
+    <button data-tab="withdrawals">Withdrawals</button>
+    <button data-tab="campaignDeposits">Campaign Deposits</button>
+    <button data-tab="campaignWithdrawals">Campaign Withdrawals</button>
+    <button data-tab="customers">Customers</button>
+    <button data-tab="balances">Customer Balances</button>
+    <button data-tab="transactions">Transactions</button>
+    <button data-tab="commissions">Commissions</button>
+    <button data-tab="campaigns">Campaign Management</button>
+    <button data-tab="announcements">Announcements</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section id="overview" class="section active">
+    <div class="grid">
+      <div class="stat"><small>Total Customers</small><strong id="totalCustomers">—</strong></div>
+      <div class="stat"><small>Total Deposits (Current Period)</small><strong id="totalDeposits">—</strong></div>
+      <div class="stat"><small>Total Withdrawals (Current Period)</small><strong id="totalWithdrawals">—</strong></div>
+      <div class="stat"><small>Total Customer Wallet Balances</small><strong id="totalWallets">—</strong></div>
+      <div class="stat"><small>Pending Deposits</small><strong id="pendingDeposits">—</strong></div>
+      <div class="stat"><small>Pending Withdrawals</small><strong id="pendingWithdrawals">—</strong></div>
+      <div class="stat"><small>Pending Campaign Deposits</small><strong id="pendingCampaignDeposits">—</strong></div>
+      <div class="stat"><small>Pending Campaign Withdrawals</small><strong id="pendingCampaignWithdrawals">—</strong></div>
+      <div class="stat"><small>Commission (Current Period)</small><strong id="totalCommission">—</strong></div>
+    </div>
+    <button id="clearHistoryBtn" class="danger">Clear Current History</button>
+    <button id="refreshOverview" class="ghost">Refresh Overview</button>
+  </section>
+
+  <!-- DEPOSITS -->
+  <section id="deposits" class="section panel">
+    <h3>Deposit Requests</h3>
+    <button id="refreshDeposits" class="ghost">Refresh</button>
+    <div id="depositsList">Loading...</div>
+  </section>
+
+  <!-- WITHDRAWALS -->
+  <section id="withdrawals" class="section panel">
+    <h3>Withdrawal Requests</h3>
+    <button id="refreshWithdrawals" class="ghost">Refresh</button>
+    <div id="withdrawalsList">Loading...</div>
+  </section>
+
+  <!-- CAMPAIGN DEPOSITS -->
+  <section id="campaignDeposits" class="section panel">
+    <h3>Campaign Deposit Requests</h3>
+    <button id="refreshCampaignDeposits" class="ghost">Refresh</button>
+    <div id="campaignDepositsList">Loading...</div>
+  </section>
+
+  <!-- CAMPAIGN WITHDRAWALS -->
+  <section id="campaignWithdrawals" class="section panel">
+    <h3>Campaign Withdrawal Requests</h3>
+    <button id="refreshCampaignWithdrawals" class="ghost">Refresh</button>
+    <div id="campaignWithdrawalsList">Loading...</div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section id="customers" class="section panel">
+    <h3>Customers</h3>
+    <button id="refreshCustomers" class="ghost">Refresh</button>
+    <div id="customersList">Loading...</div>
+  </section>
+
+  <!-- BALANCES -->
+  <section id="balances" class="section panel">
+    <h3>Customer Balances</h3>
+    <p class="muted">Monitor every customer's current wallet balance.</p>
+    <div class="stat"><small>Total Money in Customer Wallets</small><strong id="balanceGrandTotal">Loading...</strong></div>
+    <button id="refreshBalances" class="ghost" style="margin:12px 0">Refresh Balances</button>
+    <div id="balancesList">Loading...</div>
+  </section>
+
+  <!-- TRANSACTIONS -->
+  <section id="transactions" class="section panel">
+    <h3>Transactions</h3>
+    <button id="refreshTransactions" class="ghost">Refresh</button>
+    <div id="transactionsList">Loading...</div>
+  </section>
+
+  <!-- COMMISSIONS -->
+  <section id="commissions" class="section panel">
+    <h3>Withdrawal Commissions</h3>
+    <div class="stat"><small>Commission Earned This Period</small><strong id="commissionTotal">Loading...</strong></div>
+    <button id="refreshCommissions" class="ghost" style="margin:12px 0">Refresh</button>
+    <div id="commissionsList">Loading...</div>
+  </section>
+
+  <!-- CAMPAIGN MANAGEMENT (includes founder / administrator pictures) -->
+  <section id="campaigns" class="section">
+
+    <div class="panel">
+      <h2>🎄 Campaign Management</h2>
+      <p class="muted">Create and manage one MINISAVE savings campaign at a time.</p>
+      <div id="campaignStatus" class="notice">Loading campaign information...</div>
+      <h3>Current Campaign</h3>
+      <div id="currentCampaign">Loading...</div>
+    </div>
+
+    <div class="panel"><h3>Campaign Leaderboard</h3><div id="campaignLeaderboard">No campaign selected.</div></div>
+    <div class="panel"><h3>Final Campaign Winners</h3><div id="campaignWinners">Winners have not been finalized.</div></div>
+    <div class="panel"><h3>Campaign Participants</h3><div id="campaignParticipants">No campaign selected.</div></div>
+
+    <div class="panel">
+      <h3>Create New Campaign</h3>
+      <form id="campaignForm">
+        <label for="campaignTitle">Campaign Name</label>
+        <input id="campaignTitle" type="text" placeholder="MINISAVE Christmas Savings Campaign" required>
+        <label for="campaignDescription">Campaign Description</label>
+        <textarea id="campaignDescription" rows="4" placeholder="Describe your campaign..." required></textarea>
+        <label for="campaignTarget">Overall Campaign Target (GH₵)</label>
+        <input id="campaignTarget" type="number" min="1" step="0.01" placeholder="10000" required>
+        <label for="campaignStart">Campaign Start Date</label>
+        <input id="campaignStart" type="datetime-local" required>
+        <label for="campaignEnd">Campaign End Date</label>
+        <input id="campaignEnd" type="datetime-local" required>
+
+        <h3>🖼️ Campaign Banner</h3>
+        <p class="muted">Upload the banner customers will see in the MINISAVE carousel.</p>
+        <input type="file" id="campaignBanner" accept="image/*" required>
+        <img id="campaignBannerPreview" src="" alt="Campaign banner preview">
+
+        <h3>🏆 Winner Rewards</h3>
+        <p class="muted">Set the rewards for the four highest contributors.</p>
+        <div class="list-item"><strong>1st Position</strong><label>Reward Name</label><input id="rewardName1" value="First Prize" required><label>Cash Reward (GH₵)</label><input id="rewardAmount1" type="number" min="0" step="0.01" required></div>
+        <div class="list-item"><strong>2nd Position</strong><label>Reward Name</label><input id="rewardName2" value="Second Prize" required><label>Cash Reward (GH₵)</label><input id="rewardAmount2" type="number" min="0" step="0.01" required></div>
+        <div class="list-item"><strong>3rd Position</strong><label>Reward Name</label><input id="rewardName3" value="Third Prize" required><label>Cash Reward (GH₵)</label><input id="rewardAmount3" type="number" min="0" step="0.01" required></div>
+        <div class="list-item"><strong>4th Position</strong><label>Reward Name</label><input id="rewardName4" value="Fourth Prize" required><label>Cash Reward (GH₵)</label><input id="rewardAmount4" type="number" min="0" step="0.01" required></div>
+
+        <button type="submit" class="full">Create &amp; Publish Campaign</button>
+        <p id="campaignFormMessage" class="message"></p>
+      </form>
+    </div>
+
+    <div class="panel" id="teamCarouselManagement">
+      <h3>🖼️ Carousel &amp; Team Pictures</h3>
+      <p class="muted">Manage the founder and administrator pictures shown in the customer dashboard carousel.</p>
+      <div class="team-grid">
+        <div class="list-item">
+          <h4>👨 Founder</h4>
+          <label for="founderName">Founder Name</label><input type="text" id="founderName" placeholder="Enter founder name">
+          <label for="founderImage">Founder Picture</label><input type="file" id="founderImage" accept="image/*">
+          <img id="founderPreview" alt="Founder preview">
+        </div>
+        <div class="list-item">
+          <h4>👨 Administrator 1</h4>
+          <label for="adminOneName">Administrator Name</label><input type="text" id="adminOneName" placeholder="Enter administrator name">
+          <label for="adminOneImage">Administrator Picture</label><input type="file" id="adminOneImage" accept="image/*">
+          <img id="adminOnePreview" alt="Administrator 1 preview">
+        </div>
+        <div class="list-item">
+          <h4>👩 Administrator 2</h4>
+          <label for="adminTwoName">Administrator Name</label><input type="text" id="adminTwoName" placeholder="Enter administrator name">
+          <label for="adminTwoImage">Administrator Picture</label><input type="file" id="adminTwoImage" accept="image/*">
+          <img id="adminTwoPreview" alt="Administrator 2 preview">
+        </div>
+      </div>
+      <button type="button" id="saveTeamCarousel" class="full">SAVE TEAM PICTURES</button>
+      <p id="teamCarouselMessage" class="message"></p>
+    </div>
+
+  </section>
+
+  <!-- ANNOUNCEMENTS -->
+  <section id="announcements" class="section panel">
+    <h2>Send Announcement</h2>
+    <p class="muted">Send a message to all MINISAVE customers.</p>
+    <form id="announcementForm">
+      <label for="announcementTitle">Announcement Title</label>
+      <input type="text" id="announcementTitle" placeholder="Enter announcement title" required>
+      <label for="announcementMessage">Message</label>
+      <textarea id="announcementMessage" placeholder="Write your announcement here..." rows="5" required></textarea>
+      <button type="submit" class="full">Send to All Customers</button>
+      <p id="announcementStatus" class="message" role="status"></p>
+    </form>
+  </section>
+
+</section>
+</main>
+
+<footer>MINISAVE · Save Small. Grow Big.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = window.supabase.createClient(
+  "https://gshvkeyncykxkdbwdlum.supabase.co",
+  "sb_publishable_Dh8aZfZL4PcoziJx0pmh5g_ms6Fp3uO"
+);
+
+const $ = id => document.getElementById(id);
+const money = v => "GH₵ " + Number(v || 0).toFixed(2);
+const when = d => new Date(d).toLocaleString();
+let reportingStart = null;
+let selectedCampaignId = null;
+
+const inPeriod = r => !reportingStart || new Date(r.created_at) >= new Date(reportingStart);
+const sum = (rows, f) => (rows || []).reduce((t, r) => t + Number(r[f] || 0), 0);
+
+/* ---------- UI helpers ---------- */
+function showLogin(msg = "") { $("loginView").hidden = false; $("dashboardView").hidden = true; $("loginMessage").textContent = msg; }
+function showDashboard() { $("loginView").hidden = true; $("dashboardView").hidden = false; }
+const tx = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+function btn(text, cls, fn) { const b = tx("button", text, cls); b.onclick = () => fn(b); return b; }
+
+function card(title, details, date, status) {
+  const c = tx("div", "", "list-item");
+  const h = tx("strong", title);
+  if (status) h.append(tx("span", status, "badge " + status));
+  c.append(h, tx("p", details));
+  if (date) c.append(tx("small", when(date)));
+  return c;
+}
+
+async function getEmails(ids) {
+  const list = [...new Set((ids || []).filter(Boolean))];
+  if (!list.length) return {};
+  const { data, error } = await db.from("profiles").select("id,email,full_name").in("id", list);
+  if (error) { console.error("Email lookup error:", error); return {}; }
+  const map = {};
+  (data || []).forEach(p => { map[p.id] = { email: p.email || "Email unavailable", name: p.full_name || "" }; });
+  return map;
+}
+
+async function rpcAction(fn, params, ask, after, b) {
+  if (!confirm(ask)) return;
+  if (b) b.disabled = true;
+  const { data, error } = await db.rpc(fn, params);
+  if (error) { alert(error.message); if (b) b.disabled = false; return; }
+  alert(typeof data === "string" && data ? data : "Done.");
+  await Promise.all(after.map(f => f()));
+}
+async function reviewRequest(table, id, status, ask, after, b) {
+  if (!confirm(ask)) return;
+  if (b) b.disabled = true;
+  const { data, error } = await db.from(table).update({ status }).eq("id", id).eq("status", "pending").select("id").maybeSingle();
+  if (error || !data) { alert(error ? error.message : "This request has already been reviewed."); if (b) b.disabled = false; return; }
+  alert("Request " + status + ".");
+  await Promise.all(after.map(f => f()));
+}
+
+async function loadRequestList(cfg) {
+  const box = $(cfg.box);
+  box.textContent = "Loading...";
+  const { data, error } = await db.from(cfg.table).select(cfg.select).order("created_at", { ascending: false });
+  if (error) { box.textContent = "Error: " + error.message; return; }
+  const rows = (data || []).filter(r => !cfg.period || r.status === "pending" || inPeriod(r));
+  if (!rows.length) { box.textContent = cfg.empty; return; }
+  const emails = await getEmails(rows.map(r => r.user_id));
+  box.replaceChildren();
+  rows.forEach(r => {
+    const c = card(money(r.amount), "Customer: " + (emails[r.user_id]?.email || "Email unavailable") + " | " + cfg.describe(r), r.created_at, r.status);
+    if (r.status === "pending") cfg.actions(r, c);
+    box.appendChild(c);
+  });
+}
+
+/* ---------- auth / startup ---------- */
+async function verifyAdmin() {
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) return showLogin();
+  const { data: p, error } = await db.from("profiles").select("role,email").eq("id", session.user.id).maybeSingle();
+  if (error) return showLogin("Profile verification failed: " + error.message);
+  if (!p) return showLogin("Admin profile was not found.");
+  if (p.role !== "admin") { await db.auth.signOut(); return showLogin("Your account does not have administrator access."); }
+  $("adminEmail").textContent = session.user.email || p.email || "Admin";
+  showDashboard();
+  await loadReportingStart();           // was never called before: the reset did not survive a reload
+  await refreshAll();
+}
+const refreshAll = () => Promise.all([
+  loadAdminOverview(), loadAdminDeposits(), loadAdminWithdrawals(),
+  loadAdminCampaignDeposits(), loadAdminCampaignWithdrawals(),
+  loadAdminCustomers(), loadAdminBalances(), loadAdminTransactions(), loadAdminCommissions(),
+  loadAdminCampaigns(), loadTeamCarouselSettings()
+]);
+
+async function loadReportingStart() {
+  const { data, error } = await db.from("admin_settings").select("reporting_start_at").eq("id", 1).maybeSingle();
+  if (error) { console.error(error); reportingStart = null; return; }
+  reportingStart = data?.reporting_start_at || null;
+}
+
+/* ---------- overview ---------- */
+async function loadAdminOverview() {
+  const ids = ["totalCustomers","totalDeposits","totalWithdrawals","totalWallets","pendingDeposits","pendingWithdrawals","pendingCampaignDeposits","pendingCampaignWithdrawals","totalCommission"];
+  ids.forEach(id => $(id).textContent = "Loading...");
+  const pend = t => db.from(t).select("id", { count: "exact", head: true }).eq("status", "pending");
+  try {
+    const r = await Promise.all([
+      db.from("profiles").select("id", { count: "exact", head: true }),
+      db.from("deposits").select("amount,status,created_at"),
+      db.from("withdrawals").select("amount,status,created_at"),
+      db.from("wallets").select("balance"),
+      pend("deposits"), pend("withdrawals"), pend("campaign_deposit_requests"), pend("campaign_withdrawal_requests"),
+      db.from("withdrawal_commissions").select("amount,created_at")
+    ]);
+    const failed = r.find(x => x.error);
+    if (failed) throw failed.error;
+    const [cust, dep, wd, wal, pd, pw, pcd, pcw, com] = r;
+    $("totalCustomers").textContent = cust.count ?? 0;
+    $("totalDeposits").textContent = money(sum(dep.data.filter(inPeriod), "amount"));
+    $("totalWithdrawals").textContent = money(sum(wd.data.filter(inPeriod), "amount"));
+    $("totalWallets").textContent = money(sum(wal.data, "balance"));
+    $("pendingDeposits").textContent = pd.count ?? 0;
+    $("pendingWithdrawals").textContent = pw.count ?? 0;
+    $("pendingCampaignDeposits").textContent = pcd.count ?? 0;
+    $("pendingCampaignWithdrawals").textContent = pcw.count ?? 0;
+    $("totalCommission").textContent = money(sum(com.data.filter(inPeriod), "amount"));
+  } catch (e) {
+    console.error(e);
+    ids.forEach(id => $(id).textContent = "Unavailable");
+  }
+}
+
+/* ---------- deposits / withdrawals ---------- */
+const loadAdminDeposits = () => loadRequestList({
+  box: "depositsList", table: "deposits", period: true, empty: "No deposit requests.",
+  select: "id,user_id,amount,momo_number,momo_transaction_id,status,created_at",
+  describe: r => "MoMo: " + (r.momo_number || "Not provided") + " | Reference: " + (r.momo_transaction_id || "Not provided"),
+  actions: (r, c) => {
+    const ref = document.createElement("input");
+    ref.placeholder = "MoMo transaction reference";
+    ref.value = r.momo_transaction_id || "";
+    const after = [loadAdminDeposits, loadAdminOverview, loadAdminTransactions, loadAdminBalances];
+    c.append(ref,
+      btn("Approve Deposit", "", b => {
+        if (!ref.value.trim()) return alert("Enter transaction reference.");
+        rpcAction("approve_deposit", { p_deposit_id: r.id, p_momo_transaction_id: ref.value.trim() }, "Approve this deposit?", after, b);
+      }),
+      btn("Reject", "ghost", b => rpcAction("reject_deposit", { p_deposit_id: r.id }, "Reject deposit?", after, b)));
+  }
+});
+
+const loadAdminWithdrawals = () => loadRequestList({
+  box: "withdrawalsList", table: "withdrawals", period: true, empty: "No withdrawal requests.",
+  select: "id,user_id,amount,momo_number,status,created_at",
+  describe: r => "MoMo: " + (r.momo_number || "Not provided"),
+  actions: (r, c) => {
+    const ref = document.createElement("input");
+    ref.placeholder = "MoMo payment reference";
+    const after = [loadAdminWithdrawals, loadAdminOverview, loadAdminCommissions, loadAdminTransactions, loadAdminBalances];
+    c.append(ref,
+      btn("Approve Withdrawal", "", b => {
+        if (!ref.value.trim()) return alert("Enter payment reference.");
+        rpcAction("approve_withdrawal", { p_withdrawal_id: r.id, p_momo_transaction_id: ref.value.trim() }, "Confirm that payment has been made?", after, b);
+      }),
+      btn("Reject", "ghost", b => rpcAction("reject_withdrawal", { p_withdrawal_id: r.id }, "Reject withdrawal?", after, b)));
+  }
+});
+
+/* ---------- campaign deposits / withdrawals ---------- */
+const loadAdminCampaignDeposits = () => loadRequestList({
+  box: "campaignDepositsList", table: "campaign_deposit_requests", empty: "No campaign deposit requests.",
+  select: "id,user_id,campaign_name,amount,payment_network,momo_number,transaction_reference,status,created_at",
+  describe: r => "Campaign: " + (r.campaign_name || "Campaign") + " | Network: " + r.payment_network + " | MoMo: " + r.momo_number + " | Reference: " + r.transaction_reference,
+  actions: (r, c) => {
+    const after = [loadAdminCampaignDeposits, loadAdminOverview, loadAdminCampaigns];
+    c.append(
+      btn("Approve Campaign Deposit", "", b => reviewRequest("campaign_deposit_requests", r.id, "approved", "Approve this campaign deposit?", after, b)),
+      btn("Reject", "ghost", b => reviewRequest("campaign_deposit_requests", r.id, "rejected", "Reject this campaign deposit?", after, b)));
+  }
+});
+
+const loadAdminCampaignWithdrawals = () => loadRequestList({
+  box: "campaignWithdrawalsList", table: "campaign_withdrawal_requests", empty: "No campaign withdrawal requests.",
+  select: "id,user_id,campaign_name,amount,withdrawal_network,withdrawal_number,status,created_at",
+  describe: r => "Campaign: " + (r.campaign_name || "Campaign") + " | Network: " + r.withdrawal_network + " | MoMo Number: " + r.withdrawal_number,
+  actions: (r, c) => {
+    const after = [loadAdminCampaignWithdrawals, loadAdminOverview];
+    c.append(
+      btn("Approve Campaign Withdrawal", "", b => reviewRequest("campaign_withdrawal_requests", r.id, "approved", "Confirm that you have paid this campaign withdrawal?", after, b)),
+      btn("Reject", "ghost", b => reviewRequest("campaign_withdrawal_requests", r.id, "rejected", "Reject this campaign withdrawal?", after, b)));
+  }
+});
+
+/* ---------- customers / balances / transactions / commissions ---------- */
+async function loadAdminCustomers() {
+  const box = $("customersList");
+  box.textContent = "Loading customers...";
+  const { data, error } = await db.from("profiles").select("id,email,full_name,role").order("full_name", { ascending: true });
+  if (error) { box.textContent = error.message; return; }
+  if (!data?.length) { box.textContent = "No customers."; return; }
+  box.replaceChildren(...data.map(c => card(c.full_name || "Unnamed customer", "Email: " + (c.email || "Email unavailable") + " | Role: " + (c.role || "customer"))));
+}
+
+async function loadAdminBalances() {
+  const box = $("balancesList"), total = $("balanceGrandTotal");
+  box.textContent = "Loading balances..."; total.textContent = "Loading...";
+  const [p, w, cw] = await Promise.all([
+    db.from("profiles").select("id,email,full_name").order("full_name", { ascending: true }),
+    db.from("wallets").select("user_id,balance"),
+    db.from("campaign_savings_wallets").select("user_id,balance")
+  ]);
+  if (p.error || w.error) { box.textContent = (p.error || w.error).message; total.textContent = "Unavailable"; return; }
+  const wm = {}, cm = {};
+  (w.data || []).forEach(x => wm[x.user_id] = Number(x.balance || 0));
+  (cw.data || []).forEach(x => cm[x.user_id] = Number(x.balance || 0));
+  total.textContent = money(sum(w.data, "balance"));
+  box.replaceChildren(...(p.data || []).map(c =>
+    card(c.full_name || "Unnamed customer", (c.email || "Email unavailable") + " | Wallet: " + money(wm[c.id]) + " | Campaign savings: " + money(cm[c.id]))));
+}
+
+async function loadAdminTransactions() {
+  const box = $("transactionsList");
+  box.textContent = "Loading transactions...";
+  const { data, error } = await db.from("transactions").select("user_id,type,amount,description,created_at").order("created_at", { ascending: false }).limit(500);
+  if (error) { box.textContent = error.message; return; }
+  const rows = (data || []).filter(inPeriod);
+  if (!rows.length) { box.textContent = "No current transactions."; return; }
+  const emails = await getEmails(rows.map(t => t.user_id));
+  box.replaceChildren(...rows.map(t => card((t.type || "Transaction") + " — " + money(t.amount),
+    "Customer: " + (emails[t.user_id]?.email || "Email unavailable") + " | " + (t.description || "No description"), t.created_at)));
+}
+
+async function loadAdminCommissions() {
+  const box = $("commissionsList"), total = $("commissionTotal");
+  box.textContent = "Loading..."; total.textContent = "Loading...";
+  const { data, error } = await db.from("withdrawal_commissions").select("id,withdrawal_id,withdrawal_amount,amount,created_at").order("created_at", { ascending: false });
+  if (error) { box.textContent = error.message; total.textContent = "Unavailable"; return; }
+  const rows = (data || []).filter(inPeriod);
+  total.textContent = money(sum(rows, "amount"));
+  if (!rows.length) { box.textContent = "No commissions this period."; return; }
+  box.replaceChildren(...rows.map(i => card("Commission: " + money(i.amount), "Withdrawal: " + money(i.withdrawal_amount) + " | Rate: 1%", i.created_at)));
+}
+
+/* ---------- campaign management ---------- */
+$("campaignBanner").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (!f.type.startsWith("image/") || f.size > 5 * 1024 * 1024) { alert("Please select a valid image under 5MB."); e.target.value = ""; return; }
+  $("campaignBannerPreview").src = URL.createObjectURL(f);
+  $("campaignBannerPreview").style.display = "block";
+});
+
+$("campaignForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const msg = $("campaignFormMessage"), submit = event.target.querySelector('button[type="submit"]');
+  const title = $("campaignTitle").value.trim(), description = $("campaignDescription").value.trim();
+  const target = Number($("campaignTarget").value);
+  const start = new Date($("campaignStart").value), end = new Date($("campaignEnd").value);
+  const bannerFile = $("campaignBanner").files[0];
+  msg.style.color = "#a12b2b";
+
+  const rewards = [];
+  for (let position = 1; position <= 4; position++) {
+    const name = $("rewardName" + position).value.trim(), amount = Number($("rewardAmount" + position).value);
+    if (!name || !Number.isFinite(amount) || amount < 0) { msg.textContent = "Please enter valid names and reward amounts for all four positions."; return; }
+    rewards.push({ position, reward_name: name, reward_description: name, reward_amount: amount });
+  }
+  if (!title || !description || !Number.isFinite(target) || target <= 0) { msg.textContent = "Please complete all campaign details correctly."; return; }
+  if (isNaN(start) || isNaN(end) || end <= start) { msg.textContent = "The campaign end date must be later than its start date."; return; }
+  if (!bannerFile || !bannerFile.type.startsWith("image/") || bannerFile.size > 5 * 1024 * 1024) { msg.textContent = "Please select a valid banner image under 5MB."; return; }
+
+  submit.disabled = true;
+  let campaignId = null;
+  try {
+    msg.textContent = "Checking existing campaigns...";
+    const { data: existing, error: ee } = await db.from("campaigns").select("id").eq("status", "active").limit(1);
+    if (ee) throw ee;
+    if (existing?.length) throw new Error("There is already an active campaign. Close or remove it before creating another.");
+
+    const { data: { user }, error: ue } = await db.auth.getUser();
+    if (ue || !user) throw new Error("Your admin session has expired. Please sign in again.");
+
+    msg.textContent = "Creating campaign...";
+    const { data: campaign, error: ce } = await db.from("campaigns").insert({
+      title, description, target_amount: target, starts_at: start.toISOString(), ends_at: end.toISOString(), status: "draft", created_by: user.id
+    }).select().single();
+    if (ce) throw ce;
+    campaignId = campaign.id;
+
+    msg.textContent = "Uploading campaign banner...";
+    const path = campaignId + "/" + Date.now() + "-" + bannerFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const { error: upErr } = await db.storage.from("minisave-campaign-banners").upload(path, bannerFile, { upsert: false, contentType: bannerFile.type });
+    if (upErr) throw upErr;
+    const { data: pub } = db.storage.from("minisave-campaign-banners").getPublicUrl(path);
+    const { error: be } = await db.from("campaigns").update({ banner_url: pub.publicUrl }).eq("id", campaignId);
+    if (be) throw be;
+
+    const { error: re } = await db.from("campaign_rewards").insert(rewards.map(r => ({ campaign_id: campaignId, ...r })));
+    if (re) throw re;
+
+    msg.textContent = "Publishing campaign...";
+    const { error: pe } = await db.from("campaigns").update({ status: "active" }).eq("id", campaignId).eq("status", "draft");
+    if (pe) throw pe;
+
+    event.target.reset();
+    ["First","Second","Third","Fourth"].forEach((n, i) => $("rewardName" + (i + 1)).value = n + " Prize");
+    $("campaignBannerPreview").style.display = "none";
+    msg.style.color = "green";
+    msg.textContent = "Campaign created and published successfully!";
+    await loadAdminCampaigns();
+  } catch (error) {
+    console.error("Campaign creation error:", error);
+    if (campaignId) await db.from("campaigns").update({ status: "deleted" }).eq("id", campaignId);
+    msg.textContent = error.message || "Unable to create campaign.";
+  } finally { submit.disabled = false; }
+});
+
+async function loadAdminCampaigns() {
+  const statusBox = $("campaignStatus"), currentBox = $("currentCampaign");
+  statusBox.textContent = "Loading campaign information..."; currentBox.textContent = "Loading...";
+  try {
+    const { data: campaigns, error } = await db.from("campaigns").select("*").neq("status", "deleted").order("created_at", { ascending: false });
+    if (error) throw error;
+    if (!campaigns?.length) {
+      selectedCampaignId = null;
+      statusBox.textContent = "No campaign has been created yet.";
+      currentBox.textContent = "Create your first campaign using the form below.";
+      ["campaignParticipants","campaignLeaderboard"].forEach(id => $(id).textContent = "No campaign selected.");
+      $("campaignWinners").textContent = "Winners have not been finalized.";
+      return;
+    }
+    const c = campaigns.find(x => x.status === "active") || campaigns[0];
+    selectedCampaignId = c.id;
+
+    const [contrib, parts] = await Promise.all([
+      db.from("campaign_contributions").select("amount").eq("campaign_id", c.id),
+      db.from("campaign_participants").select("id", { count: "exact", head: true }).eq("campaign_id", c.id)
+    ]);
+    if (contrib.error) throw contrib.error;
+    if (parts.error) throw parts.error;
+
+    const total = sum(contrib.data, "amount");
+    const progress = Number(c.target_amount) > 0 ? Math.min(100, total / Number(c.target_amount) * 100) : 0;
+    statusBox.textContent = "Campaign status: " + c.status.toUpperCase();
+
+    const el = tx("div", "", "list-item");
+    const bar = document.createElement("progress");
+    bar.max = 100; bar.value = progress; bar.style.width = "100%";
+    el.append(
+      tx("h3", c.title), tx("p", c.description || ""),
+      tx("p", "Target: " + money(c.target_amount) + " | Contributions: " + money(total) + " | Participants: " + (parts.count || 0)),
+      tx("p", "Starts: " + when(c.starts_at) + " | Ends: " + when(c.ends_at)),
+      tx("p", "Target progress: " + progress.toFixed(1) + "%"), bar);
+    if (c.banner_url) { const img = document.createElement("img"); img.src = c.banner_url; img.alt = "Campaign banner"; img.style.cssText = "display:block;width:100%;max-width:400px;height:180px;object-fit:cover;border-radius:12px;margin:10px 0"; el.prepend(img); }
+    if (c.status === "active") el.append(btn("Close Campaign", "secondary", () => closeAdminCampaign(c.id)));
+    if (c.status === "closed") el.append(btn("Finalize Winners", "secondary", () => finalizeCampaignWinners(c.id)));
+    el.append(btn("Remove Campaign", "danger", () => deleteAdminCampaign(c.id)));
+    currentBox.replaceChildren(el);
+
+    await Promise.all([loadCampaignParticipants(c.id), loadCampaignLeaderboard(c.id), loadCampaignWinners(c.id)]);
+  } catch (error) {
+    console.error("Campaign loading error:", error);
+    statusBox.textContent = "Unable to load campaign: " + error.message;
+    currentBox.textContent = "Campaign information unavailable.";
+  }
+}
+
+async function loadCampaignParticipants(id) {
+  const box = $("campaignParticipants");
+  box.textContent = "Loading participants...";
+  const [p, c] = await Promise.all([
+    db.from("campaign_participants").select("id,user_id,full_name,phone,joined_at").eq("campaign_id", id).order("joined_at", { ascending: true }),
+    db.from("campaign_contributions").select("participant_id,amount").eq("campaign_id", id)
+  ]);
+  if (p.error) { box.textContent = "Error: " + p.error.message; return; }
+  if (c.error) { box.textContent = "Unable to load contributions: " + c.error.message; return; }
+  if (!p.data?.length) { box.textContent = "No customers have joined this campaign yet."; return; }
+  const totals = {};
+  (c.data || []).forEach(x => totals[x.participant_id] = (totals[x.participant_id] || 0) + Number(x.amount || 0));
+  box.replaceChildren(...p.data.map(x => card(x.full_name, "Phone: " + x.phone + " | Campaign contribution: " + money(totals[x.id]), x.joined_at)));
+}
+
+async function loadCampaignLeaderboard(id) {
+  const box = $("campaignLeaderboard");
+  box.textContent = "Loading leaderboard...";
+  const { data, error } = await db.rpc("get_campaign_leaderboard", { p_campaign_id: id });
+  if (error) { box.textContent = "Leaderboard error: " + error.message; return; }
+  if (!data?.length) { box.textContent = "No contributions have been recorded yet."; return; }
+  box.replaceChildren(...data.map(i => card("#" + i.rank + " — " + i.full_name, "Contribution: " + money(i.contribution_total))));
+}
+
+async function finalizeCampaignWinners(id) {
+  if (!confirm("Finalize the campaign winners?\n\nThe current contribution rankings will be frozen.\nWinners cannot be changed after finalization.\n\nMake sure all eligible deposits have been approved first.")) return;
+  const { data: existing, error: ce } = await db.from("campaign_winners").select("id").eq("campaign_id", id);
+  if (ce) return alert("Unable to check winners: " + ce.message);
+  if (existing?.length) { alert("Winners have already been finalized."); return loadCampaignWinners(id); }
+  const { data, error } = await db.rpc("finalize_campaign_winners", { p_campaign_id: id });
+  if (error) return alert("Unable to finalize winners: " + error.message);
+  alert(data + " campaign winner(s) finalized successfully.");
+  await loadAdminCampaigns();
+}
+
+async function loadCampaignWinners(id) {
+  const box = $("campaignWinners");
+  box.textContent = "Loading final winners...";
+  const { data: winners, error } = await db.from("campaign_winners").select("id,position,participant_id,reward_id,contribution_total").eq("campaign_id", id).order("position", { ascending: true });
+  if (error) { box.textContent = "Unable to load winners: " + error.message; return; }
+  if (!winners?.length) { box.textContent = "Winners have not been finalized."; return; }
+  const [p, r, cl] = await Promise.all([
+    db.from("campaign_participants").select("id,full_name").in("id", winners.map(w => w.participant_id)),
+    db.from("campaign_rewards").select("id,reward_name,reward_amount").in("id", winners.map(w => w.reward_id)),
+    db.from("campaign_reward_claims").select("participant_id,reward_id").eq("campaign_id", id)
+  ]);
+  const err = p.error || r.error || cl.error;
+  if (err) { box.textContent = "Unable to load winner details: " + err.message; return; }
+  box.replaceChildren(...winners.map(w => {
+    const person = p.data.find(x => x.id === w.participant_id), reward = r.data.find(x => x.id === w.reward_id);
+    const claimed = cl.data.some(x => x.participant_id === w.participant_id && x.reward_id === w.reward_id);
+    return card("Position " + w.position + " — " + (person?.full_name || "Unknown winner"),
+      "Reward: " + (reward?.reward_name || "Unknown reward") + " (" + money(reward?.reward_amount) + ") | Final contribution: " + money(w.contribution_total) +
+      " | " + (claimed ? "REWARD CLAIMED" : "NOT YET CLAIMED"));
+  }));
+}
+
+async function closeAdminCampaign(id) {
+  if (!confirm("Close this campaign?\n\nCustomers will no longer be able to join it.\nThe campaign contribution records will be preserved.")) return;
+  const { error } = await db.from("campaigns").update({ status: "closed" }).eq("id", id).eq("status", "active");
+  if (error) return alert("Unable to close campaign: " + error.message);
+  alert("Campaign closed successfully.");
+  await loadAdminCampaigns();
+}
+
+async function deleteAdminCampaign(id) {
+  if (!confirm("Remove this campaign from the campaign list?\n\nThe campaign will be marked as deleted. Its financial records and customer wallet balances will not be deleted.")) return;
+  const { data, error } = await db.rpc("admin_delete_campaign", { p_campaign_id: id });
+  if (error) return alert("Unable to remove campaign: " + error.message);
+  alert(typeof data === "string" && data ? data : "Campaign removed.");
+  await loadAdminCampaigns();
+}
+
+/* ---------- founder / administrator pictures (inside Campaign Management) ---------- */
+const teamSlots = [
+  { slot: "founder", name: "founderName",  file: "founderImage",  preview: "founderPreview" },
+  { slot: "admin1",  name: "adminOneName", file: "adminOneImage", preview: "adminOnePreview" },
+  { slot: "admin2",  name: "adminTwoName", file: "adminTwoImage", preview: "adminTwoPreview" }
+];
+let existingTeamSlides = {};
+
+teamSlots.forEach(item => $(item.file).addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (!f.type.startsWith("image/") || f.size > 5 * 1024 * 1024) { alert("Please select an image under 5MB."); e.target.value = ""; return; }
+  $(item.preview).src = URL.createObjectURL(f);
+  $(item.preview).style.display = "block";
+}));
+
+async function loadTeamCarouselSettings() {
+  const { data, error } = await db.from("dashboard_team_slides").select("*");
+  if (error) return console.error(error);
+  existingTeamSlides = {};
+  (data || []).forEach(item => {
+    existingTeamSlides[item.slot] = item;
+    const cfg = teamSlots.find(s => s.slot === item.slot);
+    if (!cfg) return;
+    $(cfg.name).value = item.display_name || "";
+    if (item.image_url) { $(cfg.preview).src = item.image_url; $(cfg.preview).style.display = "block"; }
+  });
+}
+
+$("saveTeamCarousel").addEventListener("click", async () => {
+  const b = $("saveTeamCarousel"), msg = $("teamCarouselMessage");
+  b.disabled = true; msg.style.color = "#a12b2b"; msg.textContent = "Saving team pictures...";
+  try {
+    for (const item of teamSlots) {
+      const name = $(item.name).value.trim(), file = $(item.file).files[0];
+      if (!name) throw new Error("Please enter all three names.");
+      let imageUrl = existingTeamSlides[item.slot]?.image_url || "";
+      if (file) {
+        const path = item.slot + "/" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const { error: ue } = await db.storage.from("minisave-team-images").upload(path, file, { upsert: false, contentType: file.type });
+        if (ue) throw ue;
+        imageUrl = db.storage.from("minisave-team-images").getPublicUrl(path).data.publicUrl;
+      }
+      if (!imageUrl) throw new Error("Please upload a picture for " + name + ".");
+      const { error } = await db.from("dashboard_team_slides").upsert(
+        { slot: item.slot, display_name: name, image_url: imageUrl, updated_at: new Date().toISOString() }, { onConflict: "slot" });
+      if (error) throw error;
+    }
+    msg.style.color = "green";
+    msg.textContent = "Team pictures saved successfully!";
+    await loadTeamCarouselSettings();
+  } catch (error) {
+    console.error(error);
+    msg.textContent = "Error: " + error.message;
+  } finally { b.disabled = false; }
+});
+
+/* ---------- announcements ---------- */
+$("announcementForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const status = $("announcementStatus");
+  const title = $("announcementTitle").value.trim(), message = $("announcementMessage").value.trim();
+  if (!title || !message) { status.textContent = "Please enter both a title and message."; return; }
+  status.style.color = "#a12b2b"; status.textContent = "Sending announcement...";
+  try {
+    const { data: { user }, error: ue } = await db.auth.getUser();
+    if (ue || !user) { status.textContent = "Please sign in again."; return; }
+    const { error } = await db.from("notifications").insert({ title, message, created_by: user.id, is_active: true });
+    if (error) throw error;
+    event.target.reset();
+    status.style.color = "green";
+    status.textContent = "Announcement sent successfully!";
+  } catch (error) {
+    console.error("Announcement error:", error);
+    status.textContent = "Failed to send: " + error.message;
+  }
+});
+
+/* ---------- reporting reset ---------- */
+$("clearHistoryBtn").onclick = async () => {
+  if (!confirm("Start a new reporting period?\n\nOld deposits, withdrawals, transactions and commissions will disappear from the current dashboard view.\n\nCustomer wallet balances, accounts and savings goals will NOT change.\n\nPending requests will remain visible.\n\nContinue?")) return;
+  const { error } = await db.from("admin_settings").update({ reporting_start_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", 1);
+  if (error) return alert("Reset failed: " + error.message);
+  await loadReportingStart();
+  await refreshAll();
+  alert("New reporting period started.");
+};
+
+/* ---------- navigation, refresh buttons, login ---------- */
+const TAB_LOADERS = {
+  overview: loadAdminOverview, deposits: loadAdminDeposits, withdrawals: loadAdminWithdrawals,
+  campaignDeposits: loadAdminCampaignDeposits, campaignWithdrawals: loadAdminCampaignWithdrawals,
+  customers: loadAdminCustomers, balances: loadAdminBalances, transactions: loadAdminTransactions,
+  commissions: loadAdminCommissions, campaigns: loadAdminCampaigns
+};
+document.querySelectorAll("nav [data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav [data-tab]").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  b.classList.add("active");
+  $(b.dataset.tab).classList.add("active");
+  TAB_LOADERS[b.dataset.tab]?.();
+});
+Object.entries({
+  refreshOverview: loadAdminOverview, refreshDeposits: loadAdminDeposits, refreshWithdrawals: loadAdminWithdrawals,
+  refreshCampaignDeposits: loadAdminCampaignDeposits, refreshCampaignWithdrawals: loadAdminCampaignWithdrawals,
+  refreshCustomers: loadAdminCustomers, refreshBalances: loadAdminBalances,
+  refreshTransactions: loadAdminTransactions, refreshCommissions: loadAdminCommissions
+}).forEach(([id, fn]) => $(id).onclick = fn);
+
+$("loginForm").onsubmit = async event => {
+  event.preventDefault();
+  $("loginMessage").textContent = "Signing in...";
+  const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+  if (error) { $("loginMessage").textContent = error.message; return; }
+  await verifyAdmin();
+};
+$("logoutBtn").onclick = async () => { await db.auth.signOut(); showLogin("Signed out."); };
+
+verifyAdmin();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(e => console.error(e)));
+}
+</script>
+</body>
+</html>

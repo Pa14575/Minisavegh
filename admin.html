@@ -286,6 +286,7 @@ let reportingStart = null;
 let selectedCampaignId = null;
 
 const inPeriod = r => !reportingStart || new Date(r.created_at) >= new Date(reportingStart);
+const feeOf = v => Math.round(Number(v || 0) * 0.01 * 100) / 100;
 const sum = (rows, f) => (rows || []).reduce((t, r) => t + Number(r[f] || 0), 0);
 
 /* ---------- UI helpers ---------- */
@@ -340,7 +341,7 @@ async function loadRequestList(cfg) {
   const emails = await getEmails(rows.map(r => r.user_id));
   box.replaceChildren();
   rows.forEach(r => {
-    const c = card(money(r.amount), "Customer: " + (emails[r.user_id]?.email || "Email unavailable") + " | " + cfg.describe(r), r.created_at, r.status);
+    const c = card(cfg.title ? cfg.title(r) : money(r.amount), "Customer: " + (emails[r.user_id]?.email || "Email unavailable") + " | " + cfg.describe(r), r.created_at, r.status);
     if (r.status === "pending") cfg.actions(r, c);
     box.appendChild(c);
   });
@@ -443,12 +444,12 @@ const loadAdminWithdrawals = () => loadRequestList({
 /* ---------- campaign deposits / withdrawals ---------- */
 const loadAdminCampaignDeposits = () => loadRequestList({
   box: "campaignDepositsList", table: "campaign_deposit_requests", empty: "No campaign deposit requests.",
-  select: "id,user_id,campaign_name,amount,payment_network,momo_number,transaction_reference,status,created_at",
+  select: "*",
   describe: r => "Campaign: " + (r.campaign_name || "Campaign") + " | Network: " + r.payment_network + " | MoMo: " + r.momo_number + " | Reference: " + r.transaction_reference,
   actions: (r, c) => {
     const after = [loadAdminCampaignDeposits, loadAdminOverview, loadAdminCampaigns];
     c.append(
-      btn("Approve Campaign Deposit", "", b => reviewRequest("campaign_deposit_requests", r.id, "approved", "Approve this campaign deposit?", after, b)),
+      btn("Approve Campaign Deposit", "", b => rpcAction("approve_campaign_deposit", { p_request_id: String(r.id) }, "Approve this campaign deposit?\n\nThe full amount will be credited to the customer's campaign balance.", after, b)),
       btn("Reject", "ghost", b => reviewRequest("campaign_deposit_requests", r.id, "rejected", "Reject this campaign deposit?", after, b)));
   }
 });
@@ -456,11 +457,11 @@ const loadAdminCampaignDeposits = () => loadRequestList({
 const loadAdminCampaignWithdrawals = () => loadRequestList({
   box: "campaignWithdrawalsList", table: "campaign_withdrawal_requests", empty: "No campaign withdrawal requests.",
   select: "id,user_id,campaign_name,amount,withdrawal_network,withdrawal_number,status,created_at",
-  describe: r => "Campaign: " + (r.campaign_name || "Campaign") + " | Network: " + r.withdrawal_network + " | MoMo Number: " + r.withdrawal_number,
+  describe: r => "Campaign: " + (r.campaign_name || "Campaign") + " | Network: " + r.withdrawal_network + " | MoMo Number: " + r.withdrawal_number + " | 1% withdrawal fee: " + money(feeOf(r.amount)) + " | PAY CUSTOMER: " + money(Number(r.amount) - feeOf(r.amount)),
   actions: (r, c) => {
     const after = [loadAdminCampaignWithdrawals, loadAdminOverview];
     c.append(
-      btn("Approve Campaign Withdrawal", "", b => reviewRequest("campaign_withdrawal_requests", r.id, "approved", "Confirm that you have paid this campaign withdrawal?", after, b)),
+      btn("Approve Campaign Withdrawal", "", b => rpcAction("approve_campaign_withdrawal", { p_request_id: String(r.id) }, "Pay the customer " + money(Number(r.amount) - feeOf(r.amount)) + " (1% withdrawal fee of " + money(feeOf(r.amount)) + " is deducted).\n\nApprove this withdrawal?", after, b)),
       btn("Reject", "ghost", b => reviewRequest("campaign_withdrawal_requests", r.id, "rejected", "Reject this campaign withdrawal?", after, b)));
   }
 });

@@ -335,6 +335,7 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
     <form id="campaignContributionForm">
       <label for="campaignAmount">Contribution Amount (GH₵)</label>
       <input type="number" id="campaignAmount" min="1" step="0.01" placeholder="Enter amount" required>
+      <p id="campaignFeeNote" style="font-size:13px;margin:-6px 0 10px;color:#d9ad45"></p>
       <label for="campaignNetwork">Payment Network</label>
       <select id="campaignNetwork" required>
         <option value="">Choose your network</option>
@@ -707,11 +708,11 @@ async function loadCampaignSavingsDetails() {
   // Approved deposits: if the admin did not log them as transactions, take them from the approved requests
   if (!rows.some(r => r.type === "deposit")) {
     reqs.filter(x => ["approved", "completed", "confirmed", "success", "successful"].includes(status(x)))
-      .forEach(x => rows.push({ type: "deposit", amount: x.amount, balance_after: null, description: "Approved campaign deposit", campaign_name: x.campaign_name, created_at: x.created_at }));
+      .forEach(x => rows.push({ type: "deposit", amount: Number(x.amount) - feeOf(x.amount), gross: Number(x.amount), fee: feeOf(x.amount), balance_after: null, description: "Approved campaign deposit", campaign_name: x.campaign_name, created_at: x.created_at }));
   }
   // Pending deposits are shown in the history but are not counted in the totals
   reqs.filter(x => status(x) === "pending")
-    .forEach(x => rows.push({ type: "pending", amount: x.amount, balance_after: null, description: "Awaiting admin approval", campaign_name: x.campaign_name, created_at: x.created_at }));
+    .forEach(x => rows.push({ type: "pending", amount: x.amount, balance_after: null, description: "Awaiting admin approval · 1% service fee (" + money(feeOf(x.amount)) + ") will be deducted", campaign_name: x.campaign_name, created_at: x.created_at }));
   rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   const sum = type => rows.filter(r => r.type === type).reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -740,6 +741,7 @@ async function loadCampaignSavingsDetails() {
       </div>
       <div style="font-size:14px;margin-top:10px;font-weight:600">${esc(r.description || r.campaign_name || "Campaign savings transaction")}</div>
       ${r.campaign_name && r.description ? `<div style="font-size:12px;color:#718096;margin-top:4px">${esc(r.campaign_name)}</div>` : ""}
+      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">Paid ${money(r.gross)} − 1% service fee ${money(r.fee)}</div>` : ""}
       ${r.balance_after != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">Balance after: <b>${money(r.balance_after)}</b></div>` : ""}
       <div style="font-size:12px;color:#718096;margin-top:6px">${when}</div>
     </div>`;
@@ -836,6 +838,16 @@ async function loadChristmasCampaign(userId, profile) {
     box.innerHTML = `<p>We could not load the campaign details right now.</p><p style="font-size:12px">${esc(err.message || "Please try again later.")}</p>`;
   }
 }
+
+/* ---------- 1% campaign service fee ---------- */
+const SERVICE_FEE_RATE = 0.01;
+const feeOf = a => Math.round(Number(a || 0) * SERVICE_FEE_RATE * 100) / 100;
+$("campaignAmount").addEventListener("input", () => {
+  const a = Number($("campaignAmount").value);
+  $("campaignFeeNote").textContent = a > 0
+    ? "1% service fee: " + money(feeOf(a)) + "  →  added to your campaign balance: " + money(a - feeOf(a))
+    : "";
+});
 
 /* ---------- payments (shared) ---------- */
 const NETWORKS = {
@@ -970,7 +982,7 @@ $("campaignContributionForm").addEventListener("submit", async e => {
       amount, payment_network: network, momo_number: momo, transaction_reference: ref, status: "pending"
     });
     if (error) throw error;
-    say(msg, "Contribution submitted successfully! Your payment is PENDING verification.");
+    say(msg, "Contribution submitted successfully! After the 1% service fee (" + money(feeOf(amount)) + "), " + money(amount - feeOf(amount)) + " will be added to your campaign balance once approved.");
     e.target.reset();
     closePay();
   } catch (err) {

@@ -359,12 +359,12 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
   <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
   <h2>🎁 My Campaign Savings</h2>
   <p>Track your campaign savings activities and balance.</p>
+  <h3>🕒 Latest Activity</h3>
+  <div id="campaignSavingsHistory">Loading campaign savings history...</div>
+  <div class="balance-card campaign-balance-card"><div class="label">Current Campaign Savings Balance</div><div class="amount" id="campaignSavingsCurrentBalance">GH₵ 0.00</div></div>
   <div class="card"><h3>Approved Campaign Deposits</h3><div id="approvedCampaignDepositsTotal">GH₵ 0.00</div></div>
   <div class="card"><h3>Approved Profits</h3><div id="approvedCampaignProfitsTotal">GH₵ 0.00</div></div>
   <div class="card"><h3>Approved Campaign Withdrawals</h3><div id="approvedCampaignWithdrawalsTotal">GH₵ 0.00</div></div>
-  <div class="balance-card campaign-balance-card"><div class="label">Current Campaign Savings Balance</div><div class="amount" id="campaignSavingsCurrentBalance">GH₵ 0.00</div></div>
-  <h3>Campaign Savings Transaction History</h3>
-  <div id="campaignSavingsHistory">Loading campaign savings history...</div>
 </section>
 
 <!-- CAMPAIGN WITHDRAWAL -->
@@ -689,10 +689,11 @@ async function loadCampaignSavingsDetails() {
   const { data: { user }, error: ae } = await db.auth.getUser();
   if (ae || !user) { hist.textContent = "Please sign in again."; return; }
 
-  const [w, t, q] = await Promise.all([
+  const [w, t, q, wq] = await Promise.all([
     db.from("campaign_savings_wallets").select("balance").eq("user_id", user.id).maybeSingle(),
     db.from("campaign_savings_transactions").select("transaction_type, amount, balance_after, description, campaign_name, created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
-    db.from("campaign_deposit_requests").select("*").eq("user_id", user.id)
+    db.from("campaign_deposit_requests").select("*").eq("user_id", user.id),
+    db.from("campaign_withdrawal_requests").select("*").eq("user_id", user.id)
   ]);
   if (w.error || t.error) { console.error(w.error || t.error); hist.textContent = "Could not load campaign savings details. Please try again."; return; }
   if (q.error) console.error("Deposit requests error:", q.error);
@@ -717,6 +718,18 @@ async function loadCampaignSavingsDetails() {
   // Pending deposits are shown in the history but are not counted in the totals
   reqs.filter(x => status(x) === "pending")
     .forEach(x => rows.push({ type: "pending", amount: x.amount, balance_after: null, description: "Awaiting admin approval · 1% service fee (" + money(feeOf(x.amount)) + ") will be deducted", campaign_name: x.campaign_name, created_at: x.created_at }));
+  if (wq.error) console.error("Withdrawal requests error:", wq.error);
+  const wreqs = wq.error ? [] : (wq.data || []);
+  if (!rows.some(r => r.type === "withdrawal")) {
+    wreqs.filter(x => ["approved", "completed", "paid"].includes(status(x)))
+      .forEach(x => rows.push({ type: "withdrawal", amount: x.amount, balance_after: null, description: "Approved campaign withdrawal · " + (x.withdrawal_network || ""), campaign_name: x.campaign_name, created_at: x.created_at }));
+  }
+  wreqs.filter(x => status(x) === "pending")
+    .forEach(x => rows.push({ type: "pendingw", amount: x.amount, balance_after: null, description: "Awaiting admin approval · " + (x.withdrawal_network || ""), campaign_name: x.campaign_name, created_at: x.created_at }));
+  reqs.filter(x => status(x) === "rejected")
+    .forEach(x => rows.push({ type: "rejected", amount: x.amount, balance_after: null, description: "Deposit request rejected", campaign_name: x.campaign_name, created_at: x.created_at }));
+  wreqs.filter(x => status(x) === "rejected")
+    .forEach(x => rows.push({ type: "rejected", amount: x.amount, balance_after: null, description: "Withdrawal request rejected", campaign_name: x.campaign_name, created_at: x.created_at }));
   rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   const sum = type => rows.filter(r => r.type === type).reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -732,9 +745,11 @@ async function loadCampaignSavingsDetails() {
     profit:     { label: "Profit",          color: "#b7791f", sign: "+" },
     withdrawal: { label: "Withdrawal",      color: "#dc2626", sign: "−" },
     pending:    { label: "Pending deposit", color: "#718096", sign: "" },
+    pendingw:   { label: "Pending withdrawal", color: "#718096", sign: "" },
+    rejected:   { label: "Rejected",        color: "#a12b2b", sign: "" },
     other:      { label: "Transaction",     color: "#173c63", sign: "" }
   };
-  hist.innerHTML = rows.map(r => {
+  const drawCard = r => {
     const m = META[r.type], d = new Date(r.created_at);
     const when = d.toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" }) + " · " +
                  d.toLocaleTimeString("en-GH", { hour: "2-digit", minute: "2-digit" });
@@ -749,7 +764,19 @@ async function loadCampaignSavingsDetails() {
       ${r.balance_after != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">Balance after: <b>${money(r.balance_after)}</b></div>` : ""}
       <div style="font-size:12px;color:#718096;margin-top:6px">${when}</div>
     </div>`;
-  }).join("");
+  };
+  const draw = all => {
+    hist.innerHTML = (all ? rows : rows.slice(0, 5)).map(drawCard).join("");
+    if (rows.length > 5) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = all ? "Show fewer" : "Show all activity (" + rows.length + ")";
+      b.style.cssText = "width:100%;background:#d9ad45;color:#101d35;margin:6px 0 14px";
+      b.onclick = () => draw(!all);
+      hist.appendChild(b);
+    }
+  };
+  draw(false);
 }
 
 /* ---------- Christmas campaign ---------- */

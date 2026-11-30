@@ -360,6 +360,7 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
   <h2>🎁 My Campaign Savings</h2>
   <p>Track your campaign savings activities and balance.</p>
   <h3>🕒 Latest Activity</h3>
+  <button type="button" onclick="loadCampaignSavingsDetails()" style="background:#eaf0f7;color:#08172f;padding:8px 14px;margin-bottom:10px">↻ Refresh</button>
   <div id="campaignSavingsHistory">Loading campaign savings history...</div>
   <div class="balance-card campaign-balance-card"><div class="label">Current Campaign Savings Balance</div><div class="amount" id="campaignSavingsCurrentBalance">GH₵ 0.00</div></div>
   <div class="card"><h3>Approved Campaign Deposits</h3><div id="approvedCampaignDepositsTotal">GH₵ 0.00</div></div>
@@ -504,7 +505,7 @@ function showSection(id) {
   const el = id ? $(id) : null;
   if (el) { el.classList.remove("hidden"); el.scrollTop = 0; }
   document.body.style.overflow = el ? "hidden" : "";
-  if (!el) window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!el) { window.scrollTo({ top: 0, behavior: "smooth" }); refreshBalances(); }
 }
 function showCampaignBalance() { showSection("campaignSavingsDetailsPage"); loadCampaignSavingsDetails(); }
 
@@ -682,6 +683,20 @@ async function loadMyMinisaveAccount() {
   ]);
 }
 
+/* ---------- keep balances fresh ---------- */
+async function refreshBalances() {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return;
+  const [w, cw] = await Promise.all([
+    db.from("wallets").select("balance").eq("user_id", user.id).maybeSingle(),
+    db.from("campaign_savings_wallets").select("balance").eq("user_id", user.id).maybeSingle()
+  ]);
+  if (!w.error) $("walletBalance").textContent = money(w.data?.balance);
+  if (!cw.error) $("campaignBalanceAmount").textContent = money(cw.data?.balance);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
+setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
+
 /* ---------- campaign savings details ---------- */
 async function loadCampaignSavingsDetails() {
   const hist = $("campaignSavingsHistory");
@@ -737,6 +752,7 @@ async function loadCampaignSavingsDetails() {
   $("approvedCampaignProfitsTotal").textContent = money(sum("profit"));
   $("approvedCampaignWithdrawalsTotal").textContent = money(sum("withdrawal"));
   $("campaignSavingsCurrentBalance").textContent = money(w.data?.balance);
+  $("campaignBalanceAmount").textContent = money(w.data?.balance);
 
   if (!rows.length) { hist.textContent = "No campaign savings transactions yet."; return; }
 

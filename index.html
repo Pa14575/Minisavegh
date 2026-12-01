@@ -87,6 +87,9 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 .page .card h3,.page .card h4{color:var(--navy)}
 .page .list-item{border-color:#2a3d5e}
 .page .balance-card{cursor:default;margin:14px auto}
+.fee-box{background:#182945;border:1px solid #d9ad45;border-radius:10px;padding:12px;margin:-4px 0 14px;font-size:13px;color:#fff;line-height:1.5}
+.fee-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.fee-row.total{border-top:1px solid #d9ad4566;margin-top:4px;padding-top:7px;font-size:14px;color:#ffd36a}
 .page-back-button{background:#d9ad45;color:#101d35;border-radius:9px;padding:12px 17px;display:block}
 .momo-account-card{background:#182945;border-radius:14px;padding:14px;margin:14px auto}
 .momo-copy-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -258,7 +261,7 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
     <a href="#" onclick="showSection('termsSection');return false">Terms &amp; Conditions</a>
     <a href="#" onclick="showSection('contactSection');return false">Contact MINISAVE</a>
   </div>
-  <small>© 2026 MINISAVE. All rights reserved.</small>
+  <small>© 2026 MINISAVE. All rights reserved.</small><br><small style="opacity:.6">Version 3 · fee on withdrawals</small>
 </footer>
 
 <nav class="bottom-nav">
@@ -295,8 +298,10 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
   <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
   <h3>Request Withdrawal</h3>
   <p>Submit a withdrawal request. It will remain pending until reviewed.</p>
+  <p style="color:#ffd36a;font-weight:bold">A 1% platform fee is deducted from every withdrawal.</p>
   <form id="withdrawForm">
     <input type="number" id="withdrawAmount" placeholder="Amount in GH₵" min="1" step="0.01" required>
+    <div id="withdrawFeeNote" class="fee-box"></div>
     <input type="tel" id="withdrawMomo" placeholder="MoMo number to receive payment" required>
     <button class="primary" type="submit" style="background:#d9ad45;color:#101d35">Request Withdrawal</button>
   </form>
@@ -375,7 +380,7 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
   <form id="campaignWithdrawalForm">
     <label for="campaignWithdrawAmount">Withdrawal Amount (GH₵)</label>
     <input type="number" id="campaignWithdrawAmount" min="1" step="0.01" placeholder="Enter amount" required>
-    <p id="campaignWithdrawFeeNote" style="font-size:13px;margin:-6px 0 10px;color:#d9ad45">A 1% withdrawal fee applies to every campaign withdrawal.</p>
+    <div id="campaignWithdrawFeeNote" class="fee-box"></div>
     <label for="campaignWithdrawNetwork">Withdrawal Network</label>
     <select id="campaignWithdrawNetwork" required>
       <option value="">Choose your network</option>
@@ -602,12 +607,25 @@ $("registerForm").addEventListener("submit", async e => {
   btn.disabled = true;
   authMessage.textContent = "Creating your account...";
   try {
+    const phone = $("registerPhone").value.trim();
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length < 9 || digits.length > 13) { authMessage.textContent = "Please enter a valid phone number."; return; }
+    authMessage.textContent = "Checking your details...";
+    const { data: taken, error: phoneErr } = await db.rpc("phone_already_registered", { p_phone: phone });
+    if (phoneErr) { console.error(phoneErr); throw new Error("We could not verify your phone number. Please try again."); }
+    if (taken) { authMessage.textContent = "Account already exists. This phone number is already registered, so please sign in instead."; return; }
+    authMessage.textContent = "Creating your account...";
+
     const { data, error } = await db.auth.signUp({
       email: $("registerEmail").value.trim(),
       password: $("registerPassword").value,
-      options: { emailRedirectTo: window.location.origin, data: { full_name: $("registerName").value.trim(), phone: $("registerPhone").value.trim() } }
+      options: { emailRedirectTo: window.location.origin, data: { full_name: $("registerName").value.trim(), phone } }
     });
     if (error) throw error;
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      authMessage.textContent = "Account already exists. This email is already registered, so please sign in instead.";
+      return;
+    }
     if (data.session) await db.auth.signOut();
     authMessage.textContent = data.user?.email_confirmed_at
       ? "Your email is already confirmed. You can sign in."
@@ -615,7 +633,10 @@ $("registerForm").addEventListener("submit", async e => {
     form.reset();
   } catch (err) {
     console.error(err);
-    authMessage.textContent = err.message || "Registration failed. Please try again.";
+    const m = String(err.message || "");
+    authMessage.textContent = /already registered|already exists|duplicate|database error saving new user/i.test(m)
+      ? "Account already exists. This phone number or email is already registered, so please sign in instead."
+      : (m || "Registration failed. Please try again.");
   } finally { btn.disabled = false; }
 });
 
@@ -736,7 +757,7 @@ async function loadCampaignSavingsDetails() {
       .forEach(x => rows.push({ type: "withdrawal", amount: x.amount, gross: Number(x.amount), fee: x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount), feeKind: "withdrawal", balance_after: null, description: "Approved campaign withdrawal · " + (x.withdrawal_network || ""), campaign_name: x.campaign_name, created_at: x.created_at }));
   }
   wreqs.filter(x => status(x) === "pending")
-    .forEach(x => rows.push({ type: "pendingw", amount: x.amount, balance_after: null, description: "Awaiting approval · 1% withdrawal fee " + money(feeOf(x.amount)) + " · you will receive " + money(Number(x.amount) - feeOf(x.amount)), campaign_name: x.campaign_name, created_at: x.created_at }));
+    .forEach(x => rows.push({ type: "pendingw", amount: x.amount, balance_after: null, description: "Awaiting approval · 1% platform fee " + money(feeOf(x.amount)) + " · you will receive " + money(Number(x.amount) - feeOf(x.amount)), campaign_name: x.campaign_name, created_at: x.created_at }));
   reqs.filter(x => status(x) === "rejected")
     .forEach(x => rows.push({ type: "rejected", amount: x.amount, balance_after: null, description: "Deposit request rejected", campaign_name: x.campaign_name, created_at: x.created_at }));
   wreqs.filter(x => status(x) === "rejected")
@@ -770,9 +791,9 @@ async function loadCampaignSavingsDetails() {
         <span style="background:${m.color};color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px">${m.label}</span>
         <strong style="font-size:18px;color:${m.color}">${m.sign} ${money(r.amount)}</strong>
       </div>
-      <div style="font-size:14px;margin-top:10px;font-weight:600">${esc(r.description || r.campaign_name || "Campaign savings transaction")}</div>
+      <div style="font-size:14px;margin-top:10px;font-weight:600">${esc((r.type === "deposit" ? stripDepositFee(r.description) : r.description) || r.campaign_name || "Campaign savings transaction")}</div>
       ${r.campaign_name && r.description ? `<div style="font-size:12px;color:#718096;margin-top:4px">${esc(r.campaign_name)}</div>` : ""}
-      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − 1% withdrawal fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
+      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − 1% platform fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
       ${r.balance_after != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">Balance after: <b>${money(r.balance_after)}</b></div>` : ""}
       <div style="font-size:12px;color:#718096;margin-top:6px">${when}</div>
     </div>`;
@@ -857,7 +878,7 @@ async function loadChristmasCampaign(userId, profile) {
       <hr><h4>🎁 Campaign Rewards</h4>${rewardHTML || "<p>Reward details will be announced by the administrator.</p>"}
       <hr><h4>🏆 Leaderboard</h4>${boardHTML}
       <hr><h4>Your Participation</h4>${join}
-      <p style="font-size:12px;margin-top:14px">Only approved deposits requested after you join and within the campaign dates count. Campaign contributions use the full approved deposit amount before the 1% service fee.</p>
+      <p style="font-size:12px;margin-top:14px">Only approved deposits requested after you join and within the campaign dates count. Campaign contributions use the full approved deposit amount. The 1% platform fee applies only when you withdraw.</p>
       <p style="font-size:12px">Campaign profits are added by the administrator straight to your campaign savings balance and appear in your Campaign Savings history.</p>`;
 
     const jb = $("joinChristmasCampaign");
@@ -882,14 +903,31 @@ async function loadChristmasCampaign(userId, profile) {
   }
 }
 
-/* ---------- 1% campaign withdrawal fee ---------- */
+/* ---------- 1% platform fee on withdrawals ---------- */
 const feeOf = a => Math.round(Number(a || 0) * 0.01 * 100) / 100;
-$("campaignWithdrawAmount").addEventListener("input", () => {
-  const a = Number($("campaignWithdrawAmount").value);
-  $("campaignWithdrawFeeNote").textContent = a > 0
-    ? "1% withdrawal fee: " + money(feeOf(a)) + "  →  you will receive: " + money(a - feeOf(a))
-    : "A 1% withdrawal fee applies to every campaign withdrawal.";
-});
+
+function renderFeeBox(el, raw) {
+  const a = Number(raw);
+  if (!(a > 0)) { el.textContent = "A 1% platform fee is deducted from every withdrawal. You will receive 99% of the amount you request."; return; }
+  const f = feeOf(a);
+  el.innerHTML = '<div class="fee-row"><span>Withdrawal amount</span><b>' + money(a) + '</b></div>' +
+                 '<div class="fee-row"><span>1% platform fee</span><b>− ' + money(f) + '</b></div>' +
+                 '<div class="fee-row total"><span>You will receive</span><b>' + money(a - f) + '</b></div>';
+}
+$("campaignWithdrawAmount").addEventListener("input", e => renderFeeBox($("campaignWithdrawFeeNote"), e.target.value));
+$("withdrawAmount").addEventListener("input", e => renderFeeBox($("withdrawFeeNote"), e.target.value));
+renderFeeBox($("campaignWithdrawFeeNote"), "");
+renderFeeBox($("withdrawFeeNote"), "");
+
+// Deposits carry no fee: hide any leftover "1% fee" wording stored on old deposit records
+function stripDepositFee(t) {
+  return String(t || "")
+    .replace(/\s*(?:[-–—·,:(]\s*)?(?:less|after|minus|with)?\s*1%\s*(?:platform\s+|service\s+|deposit\s+)*fee\b(?:\s*\([^)]*\))?(?:\s*(?:deducted|applied|charged))?\)?/gi, "")
+    .replace(/\s{2,}/g, " ").trim();
+}
+function cleanActivityText(type, text) {
+  return /withdraw/i.test(String(type || "") + " " + String(text || "")) ? text : stripDepositFee(text);
+}
 
 /* ---------- payments (shared) ---------- */
 const NETWORKS = {
@@ -993,11 +1031,12 @@ $("withdrawForm").addEventListener("submit", async e => {
     if (we) return say("withdrawMessage", "Could not verify your wallet balance. Please try again.");
     const bal = Number(wallet?.balance || 0);
     if (amount > bal) return say("withdrawMessage", "Insufficient wallet balance. Available balance: " + money(bal));
+    if (!confirm("A 1% platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say("withdrawMessage", ""); return; }
 
     const { error } = await db.from("withdrawals").insert({ user_id: user.id, amount, momo_number: momo, status: "pending" });
     if (error) return say("withdrawMessage", "Withdrawal request failed: " + error.message);
     e.target.reset();
-    say("withdrawMessage", "Withdrawal request submitted. It is pending administrator review.");
+    say("withdrawMessage", "Withdrawal request submitted. After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
   } catch (err) {
     console.error(err);
     say("withdrawMessage", "Could not verify your existing requests. Please try again.");
@@ -1048,14 +1087,14 @@ $("campaignWithdrawalForm").addEventListener("submit", async e => {
     if (we) throw we;
     const bal = Number(w?.balance || 0);
     if (amount > bal) return say(msg, "Insufficient campaign balance. Available: " + money(bal));
-    if (!confirm("A 1% withdrawal fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say(msg, ""); return; }
+    if (!confirm("A 1% platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say(msg, ""); return; }
     const { error } = await db.from("campaign_withdrawal_requests").insert({
       user_id: user.id, campaign_name: currentCampaign?.title || "Campaign", amount,
       withdrawal_network: network, withdrawal_number: num, status: "pending"
     });
     if (error) throw error;
     e.target.reset();
-    say(msg, "Withdrawal request submitted. After the 1% withdrawal fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
+    say(msg, "Withdrawal request submitted. After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
   } catch (err) {
     console.error(err);
     say(msg, "Unable to submit request: " + err.message);
@@ -1121,7 +1160,7 @@ async function loadTransactions(userId) {
     const row = document.createElement("div");
     row.className = "list-item";
     const d = document.createElement("span");
-    d.textContent = (item.description || item.type || "Transaction") + " · " + new Date(item.created_at).toLocaleDateString();
+    d.textContent = (cleanActivityText(item.type, item.description) || item.type || "Transaction") + " · " + new Date(item.created_at).toLocaleDateString();
     const v = document.createElement("b");
     v.textContent = money(item.amount);
     row.append(d, v);
@@ -1191,7 +1230,10 @@ campaignSlide.addEventListener("keydown", e => { if (e.key === "Enter" || e.key 
 })();
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(err => console.error("Service worker registration failed:", err)));
+  window.addEventListener("load", () => {
+    if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+    navigator.serviceWorker.register("/sw.js?v=3").catch(err => console.error("Service worker registration failed:", err));
+  });
 }
 </script>
 </body>

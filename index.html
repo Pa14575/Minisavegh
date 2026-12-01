@@ -523,6 +523,7 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 const SUPABASE_URL = "https://gshvkeyncykxkdbwdlum.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Dh8aZfZL4PcoziJx0pmh5g_ms6Fp3uO";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const initialAuthHash = window.location.hash || "";
 
 const $ = id => document.getElementById(id);
 const money = v => "GH₵ " + Number(v || 0).toFixed(2);
@@ -649,6 +650,16 @@ function showNewPasswordForm() {
   $("newPasswordPanel").classList.remove("hidden");
   showAuth("Enter and confirm your new password.");
 }
+function expiredResetLink() {
+  recoveryMode = false;
+  $("newPasswordPanel").classList.add("hidden");
+  $("registerPanel").classList.add("hidden");
+  $("loginPanel").classList.remove("hidden");
+  history.replaceState(null, "", window.location.pathname);
+  showAuth("This reset link is invalid, expired, or was already used. Please request a new one below and open it in this same browser.");
+  openRecovery();
+  authMessage.textContent = "This reset link is invalid, expired, or was already used. Please request a new one and open it in this same browser.";
+}
 $("showRecovery").addEventListener("click", openRecovery);
 $("showRecovery").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRecovery(); } });
 $("cancelRecovery").addEventListener("click", closeRecovery);
@@ -683,6 +694,8 @@ $("newPasswordForm").addEventListener("submit", async e => {
   btn.disabled = true;
   authMessage.textContent = "Updating password...";
   try {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { expiredResetLink(); return; }
     const { error } = await db.auth.updateUser({ password: pw });
     if (error) throw error;
     await db.auth.signOut();
@@ -1324,7 +1337,8 @@ campaignSlide.addEventListener("keydown", e => { if (e.key === "Enter" || e.key 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {
   const { data: { session }, error } = await db.auth.getSession();
-  if (recoveryMode || /type=recovery/.test(window.location.hash)) return showNewPasswordForm();
+  if (/error_code=|error=access_denied/.test(initialAuthHash)) return expiredResetLink();
+  if (recoveryMode || (/type=recovery/.test(initialAuthHash) && session)) return showNewPasswordForm();
   if (error || !session) return showAuth();
   if (!session.user.email_confirmed_at) return showAuth("Please verify your email address before accessing MINISAVE.");
   await loadMyMinisaveAccount();

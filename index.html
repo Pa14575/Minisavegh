@@ -26,6 +26,11 @@ button{border:0;border-radius:11px;padding:13px;font-weight:700;cursor:pointer}
 .auth-screen input{display:block;width:100%;padding:14px;margin:10px 0;border:1px solid #dce2eb;border-radius:10px}
 .auth-screen button{width:100%;margin-top:10px}
 .auth-switch{color:var(--navy2);text-decoration:underline;cursor:pointer}
+.auth-forgot{display:block;margin:12px 0 4px;text-align:center;font-size:14px}
+.recovery-box{margin-top:18px;padding-top:18px;border-top:1px solid #e6eaf2}
+.recovery-box h2{margin:0 0 6px;font-size:20px}
+.recovery-box p{margin:6px 0 10px;color:#4a5568;font-size:14px;line-height:1.5}
+.recovery-box button.secondary{margin-top:8px}
 #appArea{display:none}
 
 /* header */
@@ -161,7 +166,30 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
       <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" required>
       <button class="primary" type="submit">Sign In</button>
     </form>
+    <span class="auth-switch auth-forgot" id="showRecovery" role="button" tabindex="0">Forgot password?</span>
     <p>Don't have an account? <span class="auth-switch" id="showRegister">Create account</span></p>
+
+    <!-- PASSWORD RECOVERY -->
+    <div class="recovery-box hidden" id="recoveryPanel">
+      <h2>Recover your password</h2>
+      <p>Enter the email you registered with and we'll send you a link to reset your password.</p>
+      <form id="recoveryForm">
+        <input type="email" id="recoveryEmail" placeholder="Email address" autocomplete="email" required>
+        <button class="primary" type="submit">Send Reset Link</button>
+      </form>
+      <button type="button" class="secondary" id="cancelRecovery">Back to Sign In</button>
+    </div>
+  </div>
+
+  <!-- SET NEW PASSWORD (shown after opening the reset link from email) -->
+  <div id="newPasswordPanel" class="hidden">
+    <h2>Set a new password</h2>
+    <p>Choose a new password for your MINISAVE account.</p>
+    <form id="newPasswordForm">
+      <input type="password" id="newPassword" placeholder="New password (at least 6 characters)" minlength="6" autocomplete="new-password" required>
+      <input type="password" id="confirmNewPassword" placeholder="Confirm new password" minlength="6" autocomplete="new-password" required>
+      <button class="primary" type="submit">Update Password</button>
+    </form>
   </div>
   <div id="registerPanel" class="hidden">
     <h2>Create your account</h2>
@@ -600,6 +628,78 @@ function showAuth(msg) { authArea.style.display = "block"; appArea.style.display
 
 $("showRegister").addEventListener("click", () => { $("loginPanel").classList.add("hidden"); $("registerPanel").classList.remove("hidden"); authMessage.textContent = ""; });
 $("showLogin").addEventListener("click", () => { $("registerPanel").classList.add("hidden"); $("loginPanel").classList.remove("hidden"); authMessage.textContent = ""; });
+
+/* ---------- password recovery ---------- */
+let recoveryMode = false;
+function openRecovery() {
+  $("recoveryPanel").classList.remove("hidden");
+  $("showRecovery").classList.add("hidden");
+  $("recoveryEmail").value = $("loginEmail").value.trim();
+  authMessage.textContent = "";
+  $("recoveryEmail").focus();
+}
+function closeRecovery() {
+  $("recoveryPanel").classList.add("hidden");
+  $("showRecovery").classList.remove("hidden");
+  authMessage.textContent = "";
+}
+function showNewPasswordForm() {
+  recoveryMode = true;
+  ["loginPanel", "registerPanel"].forEach(id => $(id).classList.add("hidden"));
+  $("newPasswordPanel").classList.remove("hidden");
+  showAuth("Enter and confirm your new password.");
+}
+$("showRecovery").addEventListener("click", openRecovery);
+$("showRecovery").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRecovery(); } });
+$("cancelRecovery").addEventListener("click", closeRecovery);
+$("showRegister").addEventListener("click", closeRecovery);
+
+$("recoveryForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  const email = $("recoveryEmail").value.trim();
+  if (!email) { authMessage.textContent = "Please enter your email address."; return; }
+  btn.disabled = true;
+  authMessage.textContent = "Sending reset link...";
+  try {
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error) throw error;
+    authMessage.textContent = "If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.";
+    e.target.reset();
+  } catch (err) {
+    console.error(err);
+    authMessage.textContent = /rate limit|too many|seconds/i.test(String(err.message || ""))
+      ? "Too many requests. Please wait a minute and try again."
+      : "We could not send the reset link. Please try again.";
+  } finally { btn.disabled = false; }
+});
+
+$("newPasswordForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  const pw = $("newPassword").value, confirmPw = $("confirmNewPassword").value;
+  if (pw.length < 6) { authMessage.textContent = "Password must be at least 6 characters."; return; }
+  if (pw !== confirmPw) { authMessage.textContent = "Passwords do not match."; return; }
+  btn.disabled = true;
+  authMessage.textContent = "Updating password...";
+  try {
+    const { error } = await db.auth.updateUser({ password: pw });
+    if (error) throw error;
+    await db.auth.signOut();
+    recoveryMode = false;
+    e.target.reset();
+    history.replaceState(null, "", window.location.pathname);
+    $("newPasswordPanel").classList.add("hidden");
+    $("loginPanel").classList.remove("hidden");
+    closeRecovery();
+    showAuth("Password updated. Please sign in with your new password.");
+  } catch (err) {
+    console.error(err);
+    authMessage.textContent = err.message || "Could not update your password. Please request a new reset link.";
+  } finally { btn.disabled = false; }
+});
+
+db.auth.onAuthStateChange(event => { if (event === "PASSWORD_RECOVERY") showNewPasswordForm(); });
 
 $("registerForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -1224,6 +1324,7 @@ campaignSlide.addEventListener("keydown", e => { if (e.key === "Enter" || e.key 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {
   const { data: { session }, error } = await db.auth.getSession();
+  if (recoveryMode || /type=recovery/.test(window.location.hash)) return showNewPasswordForm();
   if (error || !session) return showAuth();
   if (!session.user.email_confirmed_at) return showAuth("Please verify your email address before accessing MINISAVE.");
   await loadMyMinisaveAccount();

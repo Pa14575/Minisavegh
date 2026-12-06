@@ -155,18 +155,15 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 /* MiniBox: dashboard card */
 .mb-grid{grid-template-rows:auto 1fr auto}
 .mb-tall{grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
-.minibox-mini{display:flex;align-items:center;gap:9px;padding:10px 12px;position:relative}
-.minibox-mini h3{margin:0 0 2px;font-size:14px}
-.minibox-mini p{font-size:11px;line-height:1.3}
-.minibox-mini-icon{font-size:26px;flex:none}
-.minibox-mini:not(.has-box){opacity:.7}
-.minibox-mini.has-box{background:linear-gradient(135deg,#08172f,#173c63);animation:mbGlow 1.8s ease-in-out infinite}
-.minibox-mini.has-box h3{color:#ffd36a}
-.minibox-mini.has-box p{color:#fff}
-.minibox-mini.has-box .minibox-mini-icon{animation:mbBounce 1.8s ease-in-out infinite}
+.minibox-mini{display:flex;align-items:center;gap:9px;padding:10px 12px;position:relative;overflow:visible;border:2px solid #f3dc8a;background:radial-gradient(circle at 28% 30%,#fff3c4 0%,#f3d172 45%,#dca52f 100%);animation:mbSun 3s ease-in-out infinite}
+.minibox-mini::after{content:"";position:absolute;top:0;left:0;width:100%;height:100%;border-radius:16px;pointer-events:none;background:linear-gradient(100deg,transparent 35%,#ffffff55 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:mbSweep 4s linear infinite}
+.minibox-mini h3{margin:0 0 2px;font-size:14px;color:#4a2f00;text-shadow:0 1px 0 #fff8}
+.minibox-mini p{font-size:11px;line-height:1.3;color:#5c3d00;font-weight:700}
+.minibox-mini-icon{font-size:28px;flex:none;filter:drop-shadow(0 0 3px #fff9);animation:mbBounce 1.8s ease-in-out infinite}
 .minibox-badge{position:absolute;top:-7px;right:-6px;background:#e53935;color:#fff;border-radius:50%;min-width:21px;height:21px;font-size:11px;font-weight:700;display:grid;place-items:center}
 .minibox-badge[hidden]{display:none}
-@keyframes mbGlow{0%,100%{box-shadow:0 0 6px 1px #e8b94f66}50%{box-shadow:0 0 18px 5px #e8b94fcc}}
+@keyframes mbSun{0%,100%{box-shadow:0 0 8px 1px #e8b94f55,0 0 18px 4px #e8b94f33}50%{box-shadow:0 0 14px 3px #e8b94f88,0 0 28px 8px #e8b94f44}}
+@keyframes mbSweep{0%{background-position:150% 0}100%{background-position:-50% 0}}
 @keyframes mbBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-6deg)}}
 
 /* MiniBox: opening page */
@@ -177,12 +174,12 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 .mb-lid{position:absolute;top:0;left:-9px;width:188px;height:62px;border-radius:12px;background:linear-gradient(135deg,#ffd978,#e8b94f);box-shadow:0 5px 0 #0003;z-index:2;transition:transform .7s cubic-bezier(.2,1.4,.4,1),opacity .6s}
 .mb-lid::before{content:"";position:absolute;top:0;left:50%;width:26px;height:100%;margin-left:-13px;background:#08172f}
 .mb-lid::after{content:"";position:absolute;top:-16px;left:50%;width:46px;height:24px;margin-left:-23px;border-radius:50% 50% 8px 8px;background:#e53935}
-.mb-box.ready{animation:mbPulse 1.8s ease-in-out infinite}
+.mb-box.ready,.mb-box.empty{animation:mbPulse 1.8s ease-in-out infinite}
 .mb-box.shake{animation:mbShake .7s}
-.mb-box.open{filter:drop-shadow(0 0 26px #ffd36a)}
+.mb-box.open{filter:drop-shadow(0 0 12px #f3d172)}
 .mb-box.open .mb-lid{transform:translateY(-100px) rotate(-22deg);opacity:0}
-.mb-box.empty{filter:grayscale(.8);opacity:.55;cursor:default}
-@keyframes mbPulse{0%,100%{filter:drop-shadow(0 0 6px #e8b94f88)}50%{filter:drop-shadow(0 0 24px #ffd36a)}}
+.mb-box.empty{cursor:default}
+@keyframes mbPulse{0%,100%{filter:drop-shadow(0 0 4px #e8b94f88)}50%{filter:drop-shadow(0 0 12px #f3d172)}}
 @keyframes mbShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-9deg)}30%{transform:rotate(9deg)}45%{transform:rotate(-7deg)}60%{transform:rotate(7deg)}75%{transform:rotate(-3deg)}}
 .mb-prize{position:absolute;left:0;right:0;top:0;text-align:center;font-size:36px;font-weight:800;color:#ffd36a;opacity:0;transform:translateY(50px) scale(.6);transition:opacity .6s .3s,transform .6s .3s}
 .mb-prize.show{opacity:1;transform:none}

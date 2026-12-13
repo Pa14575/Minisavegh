@@ -401,10 +401,10 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 <!-- CAMPAIGN DETAILS -->
 <section id="campaignDetailsPage" class="page hidden">
   <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
-  <h2>🎄 Christmas Campaign</h2>
+  <h2 id="campaignPageTitle">Campaign Details</h2>
   <div id="christmasCampaignDetails">Loading campaign details...</div>
   <div id="campaignContribution" class="hidden">
-    <h3>🎁 Support Our Christmas Campaign</h3>
+    <h3>🎁 Support this Campaign</h3>
     <p>Make your contribution and be part of the campaign.</p>
     <form id="campaignContributionForm">
       <label for="campaignAmount">Contribution Amount (GH₵)</label>
@@ -984,97 +984,239 @@ async function loadCampaignSavingsDetails() {
   };
   draw(false);
 }
-
-/* ---------- Christmas campaign ---------- */
+/* ---------- Dynamic campaign ---------- */
 async function loadChristmasCampaign(userId, profile) {
   const box = $("christmasCampaignDetails");
-  const dateText = v => new Date(v).toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" });
+  const dateText = v => new Date(v).toLocaleDateString("en-GH", {
+    day: "numeric",
+    month: "short",
+    year: "numeric"
+  });
+
   try {
     box.innerHTML = "<p>Loading campaign details...</p>";
+
     const { data: campaign, error: ce } = await db.from("campaigns")
       .select("id,title,description,target_amount,starts_at,ends_at,status,banner_url")
-      .in("status", ["active", "closed"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      .in("status", ["active", "closed"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
     if (ce) throw ce;
+
     currentCampaign = campaign;
-    if (!campaign) { box.innerHTML = "<p>There is no Christmas campaign available at the moment.</p>"; $("campaignContribution").classList.add("hidden"); return; }
+
+    // Display the campaign title set by the administrator
+    const titleElement = $("campaignPageTitle");
+    if (titleElement) {
+      titleElement.textContent = campaign?.title || "Campaign Details";
+    }
+
+    if (!campaign) {
+      box.innerHTML = "<p>There is no campaign available at the moment.</p>";
+      $("campaignContribution").classList.add("hidden");
+      return;
+    }
 
     const [r, l, p] = await Promise.all([
-      db.from("campaign_rewards").select("position,reward_name,reward_description,reward_amount").eq("campaign_id", campaign.id).order("position"),
-      db.rpc("get_campaign_leaderboard", { p_campaign_id: campaign.id }),
-      db.from("campaign_participants").select("id").eq("campaign_id", campaign.id).eq("user_id", userId).maybeSingle()
+      db.from("campaign_rewards")
+        .select("position,reward_name,reward_description,reward_amount")
+        .eq("campaign_id", campaign.id)
+        .order("position"),
+
+      db.rpc("get_campaign_leaderboard", {
+        p_campaign_id: campaign.id
+      }),
+
+      db.from("campaign_participants")
+        .select("id")
+        .eq("campaign_id", campaign.id)
+        .eq("user_id", userId)
+        .maybeSingle()
     ]);
+
     if (r.error) throw r.error;
     if (l.error) throw l.error;
     if (p.error) throw p.error;
 
-    const rows = l.data || [], rewards = r.data || [], participant = p.data;
-    const total = rows.reduce((s, x) => s + Number(x.contribution_total || 0), 0);
+    const rows = l.data || [];
+    const rewards = r.data || [];
+    const participant = p.data;
+
+    const total = rows.reduce(
+      (s, x) => s + Number(x.contribution_total || 0),
+      0
+    );
+
     const target = Number(campaign.target_amount || 0);
-    const progress = target > 0 ? Math.min(100, total / target * 100) : 0;
-    const mine = participant ? rows.find(x => x.participant_id === participant.id) : null;
-    const now = new Date(), starts = new Date(campaign.starts_at), ends = new Date(campaign.ends_at);
+
+    const progress = target > 0
+      ? Math.min(100, total / target * 100)
+      : 0;
+
+    const mine = participant
+      ? rows.find(x => x.participant_id === participant.id)
+      : null;
+
+    const now = new Date();
+    const starts = new Date(campaign.starts_at);
+    const ends = new Date(campaign.ends_at);
+
     const open = campaign.status === "active" && now <= ends;
 
-    $("campaignContribution").classList.toggle("hidden", !(participant && open));
+    $("campaignContribution").classList.toggle(
+      "hidden",
+      !(participant && open)
+    );
 
     let join;
+
     if (participant) {
-      join = `<p style="color:#4ade80;font-weight:bold">✓ You have joined this campaign.</p><p>Your campaign contribution: <strong>${money(mine?.contribution_total)}</strong></p>`;
+      join = `
+        <p style="color:#4ade80;font-weight:bold">
+          ✓ You have joined this campaign.
+        </p>
+        <p>
+          Your campaign contribution:
+          <strong>${money(mine?.contribution_total)}</strong>
+        </p>`;
     } else if (!open) {
       join = "<p>This campaign has ended. Joining is closed.</p>";
     } else if (now < starts) {
-      join = `<p>🎄 Early registration is now open!</p><p>Register now to secure your place before the campaign begins.</p><button type="button" id="joinChristmasCampaign" style="background:#d9a52e;color:#10213c">Register for Christmas Campaign</button>`;
+      join = `
+        <p>🎉 Campaign registration is now open!</p>
+        <p>Register now to secure your place in this campaign.</p>
+        <button type="button" id="joinCampaign"
+          style="background:#d9a52e;color:#10213c">
+          Register for Campaign
+        </button>`;
     } else {
-      join = `<p>Join the campaign and start competing for rewards!</p><button type="button" id="joinChristmasCampaign" style="background:#d9a52e;color:#10213c">Join Christmas Campaign</button>`;
+      join = `
+        <p>Join the campaign and start competing for rewards!</p>
+        <button type="button" id="joinChristmasCampaign"
+          style="background:#d9a52e;color:#10213c">
+          Join Campaign
+        </button>`;
     }
 
     const rewardHTML = rewards.map(x => `
       <div style="padding:9px;margin:6px 0;background:#f5f1e7;border-radius:8px;color:#17243a">
         <strong>${esc(x.position)}. ${esc(x.reward_name)}</strong>
-        ${Number(x.reward_amount || 0) > 0 ? `<span> — ${money(x.reward_amount)}</span>` : ""}
-        ${x.reward_description ? `<div style="font-size:13px">${esc(x.reward_description)}</div>` : ""}
+        ${Number(x.reward_amount || 0) > 0
+          ? `<span> — ${money(x.reward_amount)}</span>`
+          : ""}
+        ${x.reward_description
+          ? `<div style="font-size:13px">${esc(x.reward_description)}</div>`
+          : ""}
       </div>`).join("");
 
-    const boardHTML = rows.length ? rows.slice(0, 10).map(x => `
-      <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #2a3d5e">
-        <span>${esc(x.rank)}. ${esc(x.full_name)}</span><strong>${money(x.contribution_total)}</strong>
-      </div>`).join("") : "<p>No participants yet. Be among the first to join!</p>";
+    const boardHTML = rows.length
+      ? rows.slice(0, 10).map(x => `
+        <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #2a3d5e">
+          <span>${esc(x.rank)}. ${esc(x.full_name)}</span>
+          <strong>${money(x.contribution_total)}</strong>
+        </div>`).join("")
+      : "<p>No participants yet. Be among the first to join!</p>";
 
     box.innerHTML = `
       <p>${esc(campaign.description || "")}</p>
-      <p><strong>Campaign dates:</strong><br>${dateText(campaign.starts_at)} – ${dateText(campaign.ends_at)}</p>
-      <p><strong>Overall target:</strong> ${money(target)}</p>
-      <p><strong>Total campaign contributions:</strong> ${money(total)}</p>
-      <div style="height:12px;background:#33435f;border-radius:20px;overflow:hidden"><div style="height:100%;width:${progress}%;background:#d9a52e"></div></div>
-      <p style="font-size:13px">${progress.toFixed(1)}% of the campaign target reached</p>
-      <p><strong>Participants:</strong> ${rows.length}</p>
-      <hr><h4>🎁 Campaign Rewards</h4>${rewardHTML || "<p>Reward details will be announced by the administrator.</p>"}
-      <hr><h4>🏆 Leaderboard</h4>${boardHTML}
-      <hr><h4>Your Participation</h4>${join}
-      <p style="font-size:12px;margin-top:14px">Only approved deposits requested after you join and within the campaign dates count. Campaign contributions use the full approved deposit amount. The 1% platform fee applies only when you withdraw.</p>
-      <p style="font-size:12px">Campaign profits are added by the administrator straight to your campaign savings balance and appear in your Campaign Savings history.</p>`;
 
-    const jb = $("joinChristmasCampaign");
-    if (jb) jb.addEventListener("click", async () => {
-      if (!profile.full_name || !profile.phone) return alert("Your profile name or phone number is missing. Please contact support.");
-      const label = jb.textContent;
-      jb.disabled = true; jb.textContent = "Joining...";
-      try {
-        const { error } = await db.rpc("join_campaign", { p_campaign_id: campaign.id, p_full_name: profile.full_name, p_phone: profile.phone });
-        if (error) throw error;
-        alert("You have successfully joined the Christmas campaign!");
-        loadChristmasCampaign(userId, profile);
-      } catch (err) {
-        console.error(err);
-        alert(err.message || "Unable to join the campaign.");
-        jb.disabled = false; jb.textContent = label;
-      }
-    });
+      <p>
+        <strong>Campaign dates:</strong><br>
+        ${dateText(campaign.starts_at)} – ${dateText(campaign.ends_at)}
+      </p>
+
+      <p><strong>Overall target:</strong> ${money(target)}</p>
+
+      <p><strong>Total campaign contributions:</strong> ${money(total)}</p>
+
+      <div style="height:12px;background:#33435f;border-radius:20px;overflow:hidden">
+        <div style="height:100%;width:${progress}%;background:#d9a52e"></div>
+      </div>
+
+      <p style="font-size:13px">
+        ${progress.toFixed(1)}% of the campaign target reached
+      </p>
+
+      <p><strong>Participants:</strong> ${rows.length}</p>
+
+      <hr>
+
+      <h4>🎁 Campaign Rewards</h4>
+      ${rewardHTML || "<p>Reward details will be announced by the administrator.</p>"}
+
+      <hr>
+
+      <h4>🏆 Leaderboard</h4>
+      ${boardHTML}
+
+      <hr>
+
+      <h4>Your Participation</h4>
+      ${join}
+
+      <p style="font-size:12px;margin-top:14px">
+        Only approved deposits requested after you join and within the campaign dates count.
+        Campaign contributions use the full approved deposit amount.
+        The 1% platform fee applies only when you withdraw.
+      </p>
+
+      <p style="font-size:12px">
+        Campaign profits are added by the administrator straight to your campaign savings balance
+        and appear in your Campaign Savings history.
+      </p>`;
+
+    const jb = $("joinCampaign");
+
+    if (jb) {
+      jb.addEventListener("click", async () => {
+
+        if (!profile.full_name || !profile.phone) {
+          return alert(
+            "Your profile name or phone number is missing. Please contact support."
+          );
+        }
+
+        const label = jb.textContent;
+
+        jb.disabled = true;
+        jb.textContent = "Joining...";
+
+        try {
+          const { error } = await db.rpc("join_campaign", {
+            p_campaign_id: campaign.id,
+            p_full_name: profile.full_name,
+            p_phone: profile.phone
+          });
+
+          if (error) throw error;
+
+          alert("You have successfully joined the campaign!");
+
+          loadCampaign(userId, profile);
+
+        } catch (err) {
+          console.error(err);
+
+          alert(err.message || "Unable to join the campaign.");
+
+          jb.disabled = false;
+          jb.textContent = label;
+        }
+      });
+    }
+
   } catch (err) {
-    console.error("Christmas campaign loading error:", err);
-    box.innerHTML = `<p>We could not load the campaign details right now.</p><p style="font-size:12px">${esc(err.message || "Please try again later.")}</p>`;
+    console.error("Campaign loading error:", err);
+
+    box.innerHTML = `
+      <p>We could not load the campaign details right now.</p>
+      <p style="font-size:12px">
+        ${esc(err.message || "Please try again later.")}
+      </p>`;
   }
-}
+      }
 
 /* ---------- 1% platform fee on withdrawals ---------- */
 const feeOf = a => Math.round(Number(a || 0) * 0.01 * 100) / 100;

@@ -1,28 +1,125 @@
-// MINISAVE service worker: clears old caches and always loads fresh pages and data.
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(
-  caches.keys()
-    .then(keys => Promise.all(keys.map(k => caches.delete(k))))
-    .then(() => self.clients.claim())
-));
+// MINISAVE CUSTOMER SERVICE WORKER
+// Save Small. Grow Big.
 
-// ---- Push notifications ----
-self.addEventListener("push", event => {
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: "MINISAVE", body: event.data ? event.data.text() : "" }; }
-  event.waitUntil(self.registration.showNotification(data.title || "MINISAVE", {
-    body: data.body || "",
-    icon: "/icon.png?v=4",
-    badge: "/icon.png?v=4",
-    data: { url: data.url || "/" }
-  }));
+const CACHE_NAME = "minisave-customer-v6";
+
+const APP_FILES = [
+  "/",
+  "/index.html",
+  "/manifest.json",
+  "/icon.svg",
+  "/icon-192.png",
+  "/icon.png"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_FILES))
+  );
+  self.skipWaiting();
 });
 
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(
+        keys
+          .filter(key => key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+// RECEIVE PUSH NOTIFICATIONS
+self.addEventListener("push", event => {
+  let payload = {};
+
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch (error) {
+      payload = { message: event.data.text() };
+    }
+  }
+
+  const title = payload.title || "MINISAVE";
+  const options = {
+    body: payload.message || payload.body || "You have a new MINISAVE announcement.",
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    data: {
+      url: payload.url || "/"
+    },
+    vibrate: [200, 100, 200],
+    tag: "minisave-announcement",
+    renotify: true
+  };
+
+  event.waitUntil(
+    self.registration.showNotification(title, options)
+  );
+});
+
+// OPEN MINISAVE WHEN CUSTOMER TAPS NOTIFICATION
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || "/";
-  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ("focus" in c) { c.focus(); if ("navigate" in c) c.navigate(url); return; } }
-    return clients.openWindow(url);
-  }));
+
+  const targetUrl = new URL(
+    event.notification.data?.url || "/",
+    self.location.origin
+  ).href;
+
+  event.waitUntil(
+    self.clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          return client.navigate(targetUrl).then(c => c ? c.focus() : client.focus());
+        }
+      }
+
+      return self.clients.openWindow(targetUrl);
+    })
+  );
+});
+
+// OFFLINE CACHING
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (request.method !== "GET") return;
+  if (url.origin !== self.location.origin) return;
+
+  // Never cache Supabase requests.
+  if (
+    url.pathname.includes("/auth/") ||
+    url.pathname.includes("/rest/") ||
+    url.pathname.includes("/functions/")
+  ) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(request)
+      .then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME)
+            .then(cache => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+        return cached ||
+          (request.mode === "navigate"
+            ? caches.match("/index.html")
+            : Response.error());
+      })
+  );
 });

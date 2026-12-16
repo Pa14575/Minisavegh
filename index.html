@@ -187,6 +187,14 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 .mb-confetti{position:absolute;inset:0;pointer-events:none}
 .mb-piece{position:absolute;top:130px;left:50%;width:8px;height:12px;opacity:0;animation:mbFall 1.7s ease-out forwards}
 @keyframes mbFall{0%{opacity:1;transform:translate(0,0) rotate(0)}40%{opacity:1;transform:translate(calc(var(--x)*.6),-90px) rotate(calc(var(--r)/2))}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+
+/* WhatsApp mini box */
+.wa-mini{text-decoration:none;color:inherit;border-color:#86efac;background:#dcfce7;animation:none}
+.wa-mini::after{display:none}
+.wa-mini h3{color:#064e2b}
+.wa-mini p{color:#166534}
+.wa-icon{position:relative;width:36px;height:36px;flex:none;border-radius:11px;background:#25d366;display:grid;place-items:center;font-size:20px}
+.wa-icon img{position:absolute;inset:0;width:100%;height:100%;border-radius:11px}
 </style>
 </head>
 <body>
@@ -305,12 +313,16 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 
   <h3 class="section-title">Your Savings</h3>
   <div class="grid mb-grid">
-    <div class="card mb-tall" onclick="showSection('goalsSection')"><div class="icon">🎯</div><h3>Savings Goals</h3><p>Plan towards your targets.</p></div>
+    <a class="card minibox-mini wa-mini" href="https://chat.whatsapp.com/Ku4fnOmCB3p5KGXEL0NU5S?s=cl&amp;p=a&amp;iam=2" target="_blank" rel="noopener">
+      <span class="wa-icon">💬<img src="/whatsapp.png" alt="" onerror="this.remove()"></span>
+      <div><h3>WhatsApp</h3><p>Join our group</p></div>
+    </a>
     <div class="card minibox-mini" id="miniboxCard" onclick="openMinibox()">
       <div class="minibox-mini-icon">📦</div>
       <div><h3>MiniBox</h3><p id="miniboxCardNote">No box right now</p></div>
       <span class="minibox-badge" id="miniboxBadge" hidden>0</span>
     </div>
+    <div class="card" onclick="showSection('goalsSection')"><div class="icon">🎯</div><h3>Savings Goals</h3><p>Plan towards your targets.</p></div>
     <div class="card" onclick="showSection('transactionsSection')"><div class="icon">📊</div><h3>Transactions</h3><p>View your money activity.</p></div>
     <div class="card" onclick="showSection('campaignWithdrawalSection')"><div class="icon">💸</div><h3>Campaign Withdrawal</h3><p>Request a withdrawal from your approved campaign savings.</p></div>
     <div class="card" onclick="showCampaignBalance()"><div class="icon">🎁</div><h3>Campaign Savings</h3><p>View campaign deposits, profits and balance.</p></div>
@@ -1276,7 +1288,7 @@ async function loadChristmasCampaign(userId, profile) {
 
           alert("You have successfully joined the campaign!");
 
-          loadCampaign(userId, profile);
+          loadChristmasCampaign(userId, profile);
 
         } catch (err) {
           console.error(err);
@@ -1747,7 +1759,7 @@ $("mbNext").addEventListener("click", mbSetState);
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=4").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=7").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>

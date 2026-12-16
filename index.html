@@ -118,7 +118,12 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 .recipient-card button{background:#101d3a;color:#fff;padding:10px 18px;border-radius:8px}
 #paySteps{line-height:1.8;font-size:14px}
 .payment-warning{background:#fff7df;border-left:4px solid #e5b52b;color:#73540a;padding:13px;border-radius:8px;margin:20px 0;font-size:13px}
-#payProceed{width:100%;background:#16a34a;color:#fff;padding:17px}
+#payProceed{display:block;width:100%;background:#16a34a;color:#fff;padding:17px;border-radius:11px;font-weight:700;text-align:center;text-decoration:none}
+.ussd-box{background:#fff7df;border:2px dashed #e5b52b;border-radius:14px;padding:14px;text-align:center;margin-bottom:18px}
+.ussd-box small{color:#73540a;font-weight:700;letter-spacing:.5px}
+.ussd-box strong{display:block;font-size:30px;letter-spacing:2px;color:#101d3a;margin:6px 0 10px}
+.ussd-box button{background:#101d3a;color:#fff;padding:9px 16px;border-radius:8px}
+#iosNote{font-size:12px;color:#73540a;margin:10px 0 0;line-height:1.5}
 #payBack{width:100%;background:#eef1f6;color:#101d3a;margin-top:12px}
 
 /* carousel */
@@ -187,6 +192,9 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 .mb-confetti{position:absolute;inset:0;pointer-events:none}
 .mb-piece{position:absolute;top:130px;left:50%;width:8px;height:12px;opacity:0;animation:mbFall 1.7s ease-out forwards}
 @keyframes mbFall{0%{opacity:1;transform:translate(0,0) rotate(0)}40%{opacity:1;transform:translate(calc(var(--x)*.6),-90px) rotate(calc(var(--r)/2))}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+.push-box{margin-bottom:10px}
+.push-box p{margin:0 0 8px;font-size:13px;color:#4a5568;line-height:1.5}
+.push-btn{width:100%;background:#08172f;color:#fff;padding:11px}
 </style>
 </head>
 <body>
@@ -495,10 +503,16 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
       <p style="font-weight:700;margin:5px 0 15px">Gladys Nyarkoh</p>
       <button type="button" onclick="copyMomoNumber()">Copy Number</button>
     </div>
+    <div class="ussd-box">
+      <small>DIAL THIS CODE ON YOUR PHONE</small>
+      <strong id="payCode">*170#</strong>
+      <button type="button" id="copyCode">Copy code</button>
+      <p id="iosNote" class="hidden">On an iPhone the dialer may not open by itself. If so, tap <b>Copy code</b>, open the <b>Phone</b> app, paste or type the code and press call.</p>
+    </div>
     <h3>How to Pay</h3>
     <div id="paySteps"></div>
     <div class="payment-warning">Please verify the recipient name and amount before confirming your payment.</div>
-    <button type="button" id="payProceed">PROCEED TO PAYMENT →</button>
+    <a id="payProceed" href="tel:*170%23">PROCEED TO PAYMENT →</a>
     <button type="button" id="payBack">Go Back</button>
   </div>
 </div>
@@ -506,6 +520,7 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 <!-- NOTIFICATIONS -->
 <section id="notificationPanel" class="notification-panel hidden">
   <div class="notification-heading"><h3>Notifications</h3><button type="button" id="closeNotifications" aria-label="Close">✕</button></div>
+  <div id="pushBox" class="push-box"></div>
   <div id="notificationList"><p>Loading notifications...</p></div>
 </section>
 
@@ -546,6 +561,7 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
   <p>Submitting a deposit request does not automatically mean that funds have been received or credited. Requests are subject to verification and administrator review. Do not submit false payment references or claim payments you have not made.</p>
   <h3>4. Withdrawals</h3>
   <p>Withdrawal requests are subject to account checks, available funds, review and processing. A submitted request is not a guarantee of immediate payment. Processing times may vary.</p>
+  <p>A 1% platform fee applies to withdrawals. A reward fee, set by MINISAVE and shown on the campaign page before you join, is deducted from any campaign reward before it is credited to your campaign balance.</p>
   <h3>5. Savings Goals</h3>
   <p>Savings goals are planning tools that help you track targets. Creating a goal does not itself transfer money or guarantee a financial return.</p>
   <h3>6. Acceptable Use</h3>
@@ -675,6 +691,7 @@ async function loadNotifications(userId) {
 $("notificationBell").addEventListener("click", async () => {
   $("notificationPanel").classList.toggle("hidden");
   if (!$("notificationPanel").classList.contains("hidden")) {
+    renderPushBox();
     const { data: { user } } = await db.auth.getUser();
     if (user) loadNotifications(user.id);
   }
@@ -830,6 +847,7 @@ $("loginForm").addEventListener("submit", async e => {
 });
 
 $("signOutButton").addEventListener("click", async () => {
+  await unlinkPush();
   const { error } = await db.auth.signOut();
   if (error) return alert("Sign out failed: " + error.message);
   showSection(null);
@@ -865,12 +883,14 @@ async function loadMyMinisaveAccount() {
 
   authArea.style.display = "none";
   appArea.style.display = "block";
+  syncPush();
+  renderPushBox();
 
   await Promise.all([
     loadTransactions(user.id),
     loadNotifications(user.id),
     loadGoals(user.id),
-    loadChristmasCampaign(user.id, profile),
+    loadCampaign(user.id, profile),
     loadMinisaveCarousel(),
     loadMiniboxCount()
   ]);
@@ -900,7 +920,7 @@ async function loadCampaignSavingsDetails() {
 
   const [w, t, q, wq] = await Promise.all([
     db.from("campaign_savings_wallets").select("balance").eq("user_id", user.id).maybeSingle(),
-    db.from("campaign_savings_transactions").select("transaction_type, amount, balance_after, description, campaign_name, created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
+    db.from("campaign_savings_transactions").select("transaction_type, amount, balance_after, description, campaign_name, created_at, gross_amount, fee_amount, fee_percent").eq("user_id", user.id).order("created_at", { ascending: false }),
     db.from("campaign_deposit_requests").select("*").eq("user_id", user.id),
     db.from("campaign_withdrawal_requests").select("*").eq("user_id", user.id)
   ]);
@@ -911,7 +931,7 @@ async function loadCampaignSavingsDetails() {
     const k = String(r.transaction_type || "").toLowerCase();
     return k.includes("deposit") ? "deposit" : k.includes("profit") ? "profit" : k.includes("withdraw") ? "withdrawal" : "other";
   };
-  let rows = (t.data || []).map(r => ({ ...r, type: typeOf(r) }));
+  let rows = (t.data || []).map(r => ({ ...r, type: typeOf(r) })).map(r => r.type === "profit" && Number(r.fee_amount) > 0 ? { ...r, gross: Number(r.gross_amount), fee: Number(r.fee_amount), pct: r.fee_percent != null ? Number(r.fee_percent) : null, feeKind: "reward" } : r);
   const reqs = q.data || [];
   const status = x => String(x.status || "").toLowerCase();
 
@@ -966,7 +986,7 @@ async function loadCampaignSavingsDetails() {
       </div>
       <div style="font-size:14px;margin-top:10px;font-weight:600">${esc((r.type === "deposit" ? stripDepositFee(r.description) : r.description) || r.campaign_name || "Campaign savings transaction")}</div>
       ${r.campaign_name && r.description ? `<div style="font-size:12px;color:#718096;margin-top:4px">${esc(r.campaign_name)}</div>` : ""}
-      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − 1% platform fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
+      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − 1% platform fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : r.feeKind === "reward" ? "Reward " + money(r.gross) + " − " + (r.pct != null ? r.pct : Math.round(r.fee / r.gross * 10000) / 100) + "% reward fee " + money(r.fee) + " = credited " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
       ${r.balance_after != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">Balance after: <b>${money(r.balance_after)}</b></div>` : ""}
       <div style="font-size:12px;color:#718096;margin-top:6px">${when}</div>
     </div>`;
@@ -984,239 +1004,105 @@ async function loadCampaignSavingsDetails() {
   };
   draw(false);
 }
-/* ---------- Dynamic campaign ---------- */
-async function loadChristmasCampaign(userId, profile) {
-  const box = $("christmasCampaignDetails");
-  const dateText = v => new Date(v).toLocaleDateString("en-GH", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
 
+/* ---------- Dynamic campaign ---------- */
+async function loadCampaign(userId, profile) {
+  const box = $("christmasCampaignDetails");
+  const dateText = v => new Date(v).toLocaleDateString("en-GH", { day: "numeric", month: "short", year: "numeric" });
   try {
     box.innerHTML = "<p>Loading campaign details...</p>";
-
     const { data: campaign, error: ce } = await db.from("campaigns")
       .select("id,title,description,target_amount,starts_at,ends_at,status,banner_url")
-      .in("status", ["active", "closed"])
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
+      .in("status", ["active", "closed"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (ce) throw ce;
-
     currentCampaign = campaign;
-
-    // Display the campaign title set by the administrator
-    const titleElement = $("campaignPageTitle");
-    if (titleElement) {
-      titleElement.textContent = campaign?.title || "Campaign Details";
-    }
-
-    if (!campaign) {
-      box.innerHTML = "<p>There is no campaign available at the moment.</p>";
-      $("campaignContribution").classList.add("hidden");
-      return;
-    }
+    const pageTitle = $("campaignPageTitle");
+    if (pageTitle) pageTitle.textContent = campaign?.title || "Campaign Details";
+    if (!campaign) { box.innerHTML = "<p>There is no campaign available at the moment.</p>"; $("campaignContribution").classList.add("hidden"); return; }
 
     const [r, l, p] = await Promise.all([
-      db.from("campaign_rewards")
-        .select("position,reward_name,reward_description,reward_amount")
-        .eq("campaign_id", campaign.id)
-        .order("position"),
-
-      db.rpc("get_campaign_leaderboard", {
-        p_campaign_id: campaign.id
-      }),
-
-      db.from("campaign_participants")
-        .select("id")
-        .eq("campaign_id", campaign.id)
-        .eq("user_id", userId)
-        .maybeSingle()
+      db.from("campaign_rewards").select("position,reward_name,reward_description,reward_amount").eq("campaign_id", campaign.id).order("position"),
+      db.rpc("get_campaign_leaderboard", { p_campaign_id: campaign.id }),
+      db.from("campaign_participants").select("id").eq("campaign_id", campaign.id).eq("user_id", userId).maybeSingle()
     ]);
-
     if (r.error) throw r.error;
     if (l.error) throw l.error;
     if (p.error) throw p.error;
 
-    const rows = l.data || [];
-    const rewards = r.data || [];
-    const participant = p.data;
-
-    const total = rows.reduce(
-      (s, x) => s + Number(x.contribution_total || 0),
-      0
-    );
-
+    const rows = l.data || [], rewards = r.data || [], participant = p.data;
+    const total = rows.reduce((s, x) => s + Number(x.contribution_total || 0), 0);
     const target = Number(campaign.target_amount || 0);
-
-    const progress = target > 0
-      ? Math.min(100, total / target * 100)
-      : 0;
-
-    const mine = participant
-      ? rows.find(x => x.participant_id === participant.id)
-      : null;
-
-    const now = new Date();
-    const starts = new Date(campaign.starts_at);
-    const ends = new Date(campaign.ends_at);
-
+    const progress = target > 0 ? Math.min(100, total / target * 100) : 0;
+    const mine = participant ? rows.find(x => x.participant_id === participant.id) : null;
+    const now = new Date(), starts = new Date(campaign.starts_at), ends = new Date(campaign.ends_at);
     const open = campaign.status === "active" && now <= ends;
 
-    $("campaignContribution").classList.toggle(
-      "hidden",
-      !(participant && open)
-    );
+    $("campaignContribution").classList.toggle("hidden", !(participant && open));
 
     let join;
-
     if (participant) {
-      join = `
-        <p style="color:#4ade80;font-weight:bold">
-          ✓ You have joined this campaign.
-        </p>
-        <p>
-          Your campaign contribution:
-          <strong>${money(mine?.contribution_total)}</strong>
-        </p>`;
+      join = `<p style="color:#4ade80;font-weight:bold">✓ You have joined this campaign.</p><p>Your campaign contribution: <strong>${money(mine?.contribution_total)}</strong></p>`;
     } else if (!open) {
       join = "<p>This campaign has ended. Joining is closed.</p>";
     } else if (now < starts) {
-      join = `
-        <p>🎉 Campaign registration is now open!</p>
-        <p>Register now to secure your place in this campaign.</p>
-        <button type="button" id="joinCampaign"
-          style="background:#d9a52e;color:#10213c">
-          Register for Campaign
-        </button>`;
+      join = `<p>🎉 Campaign registration is now open!</p><p>Register now to secure your place in this campaign.</p><button type="button" id="joinCampaign" style="background:#d9a52e;color:#10213c">Register for Campaign</button>`;
     } else {
-      join = `
-        <p>Join the campaign and start competing for rewards!</p>
-        <button type="button" id="joinChristmasCampaign"
-          style="background:#d9a52e;color:#10213c">
-          Join Campaign
-        </button>`;
+      join = `<p>Join the campaign and start competing for rewards!</p><button type="button" id="joinCampaign" style="background:#d9a52e;color:#10213c">Join Campaign</button>`;
     }
 
     const rewardHTML = rewards.map(x => `
       <div style="padding:9px;margin:6px 0;background:#f5f1e7;border-radius:8px;color:#17243a">
         <strong>${esc(x.position)}. ${esc(x.reward_name)}</strong>
-        ${Number(x.reward_amount || 0) > 0
-          ? `<span> — ${money(x.reward_amount)}</span>`
-          : ""}
-        ${x.reward_description
-          ? `<div style="font-size:13px">${esc(x.reward_description)}</div>`
-          : ""}
+        ${Number(x.reward_amount || 0) > 0 ? `<span> — ${money(x.reward_amount)}</span>` : ""}
+        ${x.reward_description ? `<div style="font-size:13px">${esc(x.reward_description)}</div>` : ""}
       </div>`).join("");
 
-    const boardHTML = rows.length
-      ? rows.slice(0, 10).map(x => `
-        <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #2a3d5e">
-          <span>${esc(x.rank)}. ${esc(x.full_name)}</span>
-          <strong>${money(x.contribution_total)}</strong>
-        </div>`).join("")
-      : "<p>No participants yet. Be among the first to join!</p>";
+    const boardHTML = rows.length ? rows.slice(0, 10).map(x => `
+      <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #2a3d5e">
+        <span>${esc(x.rank)}. ${esc(x.full_name)}</span><strong>${money(x.contribution_total)}</strong>
+      </div>`).join("") : "<p>No participants yet. Be among the first to join!</p>";
+
+    const rf = await db.rpc("get_reward_fee_percent");
+    const feePct = rf.error || rf.data == null ? null : Number(rf.data);
+    const feeLine = feePct === 0
+      ? "Campaign rewards are shared by the administrator and credited in full to your campaign savings balance (no reward fee). Withdrawals still carry the 1% platform fee."
+      : "Campaign rewards are shared by the administrator. " + (feePct == null ? "A reward fee" : "A " + feePct + "% reward fee") + " is deducted, and the rest is added straight to your campaign savings balance and shown in your Campaign Savings history. Withdrawals still carry the 1% platform fee.";
 
     box.innerHTML = `
       <p>${esc(campaign.description || "")}</p>
-
-      <p>
-        <strong>Campaign dates:</strong><br>
-        ${dateText(campaign.starts_at)} – ${dateText(campaign.ends_at)}
-      </p>
-
+      <p><strong>Campaign dates:</strong><br>${dateText(campaign.starts_at)} – ${dateText(campaign.ends_at)}</p>
       <p><strong>Overall target:</strong> ${money(target)}</p>
-
       <p><strong>Total campaign contributions:</strong> ${money(total)}</p>
-
-      <div style="height:12px;background:#33435f;border-radius:20px;overflow:hidden">
-        <div style="height:100%;width:${progress}%;background:#d9a52e"></div>
-      </div>
-
-      <p style="font-size:13px">
-        ${progress.toFixed(1)}% of the campaign target reached
-      </p>
-
+      <div style="height:12px;background:#33435f;border-radius:20px;overflow:hidden"><div style="height:100%;width:${progress}%;background:#d9a52e"></div></div>
+      <p style="font-size:13px">${progress.toFixed(1)}% of the campaign target reached</p>
       <p><strong>Participants:</strong> ${rows.length}</p>
-
-      <hr>
-
-      <h4>🎁 Campaign Rewards</h4>
-      ${rewardHTML || "<p>Reward details will be announced by the administrator.</p>"}
-
-      <hr>
-
-      <h4>🏆 Leaderboard</h4>
-      ${boardHTML}
-
-      <hr>
-
-      <h4>Your Participation</h4>
-      ${join}
-
-      <p style="font-size:12px;margin-top:14px">
-        Only approved deposits requested after you join and within the campaign dates count.
-        Campaign contributions use the full approved deposit amount.
-        The 1% platform fee applies only when you withdraw.
-      </p>
-
-      <p style="font-size:12px">
-        Campaign profits are added by the administrator straight to your campaign savings balance
-        and appear in your Campaign Savings history.
-      </p>`;
+      <hr><h4>🎁 Campaign Rewards</h4>${rewardHTML || "<p>Reward details will be announced by the administrator.</p>"}
+      <hr><h4>🏆 Leaderboard</h4>${boardHTML}
+      <hr><h4>Your Participation</h4>${join}
+      <p style="font-size:12px;margin-top:14px">Only approved deposits requested after you join and within the campaign dates count. Campaign contributions use the full approved deposit amount. The 1% platform fee applies only when you withdraw.</p>
+      <p style="font-size:12px">${esc(feeLine)}</p>`;
 
     const jb = $("joinCampaign");
-
-    if (jb) {
-      jb.addEventListener("click", async () => {
-
-        if (!profile.full_name || !profile.phone) {
-          return alert(
-            "Your profile name or phone number is missing. Please contact support."
-          );
-        }
-
-        const label = jb.textContent;
-
-        jb.disabled = true;
-        jb.textContent = "Joining...";
-
-        try {
-          const { error } = await db.rpc("join_campaign", {
-            p_campaign_id: campaign.id,
-            p_full_name: profile.full_name,
-            p_phone: profile.phone
-          });
-
-          if (error) throw error;
-
-          alert("You have successfully joined the campaign!");
-
-          loadCampaign(userId, profile);
-
-        } catch (err) {
-          console.error(err);
-
-          alert(err.message || "Unable to join the campaign.");
-
-          jb.disabled = false;
-          jb.textContent = label;
-        }
-      });
-    }
-
+    if (jb) jb.addEventListener("click", async () => {
+      if (!profile.full_name || !profile.phone) return alert("Your profile name or phone number is missing. Please contact support.");
+      const label = jb.textContent;
+      jb.disabled = true; jb.textContent = "Joining...";
+      try {
+        const { error } = await db.rpc("join_campaign", { p_campaign_id: campaign.id, p_full_name: profile.full_name, p_phone: profile.phone });
+        if (error) throw error;
+        alert("You have successfully joined the campaign!");
+        loadCampaign(userId, profile);
+      } catch (err) {
+        console.error(err);
+        alert(err.message || "Unable to join the campaign.");
+        jb.disabled = false; jb.textContent = label;
+      }
+    });
   } catch (err) {
     console.error("Campaign loading error:", err);
-
-    box.innerHTML = `
-      <p>We could not load the campaign details right now.</p>
-      <p style="font-size:12px">
-        ${esc(err.message || "Please try again later.")}
-      </p>`;
+    box.innerHTML = `<p>We could not load the campaign details right now.</p><p style="font-size:12px">${esc(err.message || "Please try again later.")}</p>`;
   }
-      }
+}
 
 /* ---------- 1% platform fee on withdrawals ---------- */
 const feeOf = a => Math.round(Number(a || 0) * 0.01 * 100) / 100;
@@ -1248,13 +1134,17 @@ function cleanActivityText(type, text) {
 const NETWORKS = {
   "MTN MoMo":     { logo: "MTN", bg: "#ffcc00", fg: "#111", ussd: "*170%23", pre: ["Select the option for sending money.", "Choose the option to send to another MTN MoMo user."] },
   "Telecel Cash": { logo: "T",   bg: "#e31837", fg: "#fff", ussd: "*110%23", pre: ["Open the Telecel Cash menu.", "Choose the option to transfer money to another network.", "Select MTN if asked to choose the receiving network."] },
-  "AT Money":     { logo: "AT",  bg: "#0756a5", fg: "#fff", ussd: "*110%23", pre: ["Open the AT Money menu.", "Choose the option to transfer money to another network or MTN."] }
+  "AT Money":     { logo: "AT",  bg: "#0756a5", fg: "#fff", ussd: "*414%23", pre: ["Open the AT Money menu.", "Choose the option to transfer money to another network or MTN."] }
 };
 
 function openPay(network, amount) {
   const n = NETWORKS[network];
   if (!n) return;
   payUSSD = n.ussd;
+  const dialCode = decodeURIComponent(n.ussd);
+  $("payCode").textContent = dialCode;
+  $("payProceed").href = "tel:" + n.ussd;
+  $("iosNote").classList.toggle("hidden", !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
   const logo = $("paySplashLogo");
   logo.textContent = n.logo; logo.style.background = n.bg; logo.style.color = n.fg;
   $("payTitle").textContent = network + " Payment";
@@ -1268,23 +1158,9 @@ function openPay(network, amount) {
 }
 function closePay() { $("paySplash").classList.add("hidden"); payUSSD = ""; }
 $("payBack").addEventListener("click", closePay);
-$("payProceed").addEventListener("click", () => {
-  if (!payUSSD) return;
-
-  const dialLink = document.createElement("a");
-  dialLink.href = "tel:" + payUSSD;
-  dialLink.style.display = "none";
-  document.body.appendChild(dialLink);
-  dialLink.click();
-  dialLink.remove();
-
-  const code = decodeURIComponent(payUSSD);
-
-  setTimeout(() => {
-    if (document.visibilityState === "visible") {
-      alert("If the dialer did not open, open your Phone app, select the correct SIM and dial: " + code);
-    }
-  }, 1200);
+$("copyCode").addEventListener("click", () => {
+  const code = $("payCode").textContent;
+  navigator.clipboard.writeText(code).then(() => { $("copyCode").textContent = "Copied ✓"; setTimeout(() => $("copyCode").textContent = "Copy code", 1800); }, () => alert("Please copy this code manually: " + code));
 });
 
 document.querySelectorAll("[data-net]").forEach(btn => btn.addEventListener("click", () => {
@@ -1651,6 +1527,73 @@ async function openMiniboxNow() {
 $("mbBox").addEventListener("click", openMiniboxNow);
 $("mbBox").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMiniboxNow(); } });
 $("mbNext").addEventListener("click", mbSetState);
+
+/* ---------- push notifications ---------- */
+const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let pushKey = null;
+
+const keyToBytes = b64 => { const pad = "=".repeat((4 - b64.length % 4) % 4); const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+async function getPushKey() {
+  if (pushKey !== null) return pushKey;
+  const { data, error } = await db.rpc("get_push_public_key");
+  pushKey = !error && data ? String(data) : "";
+  return pushKey;
+}
+async function currentSub() {
+  if (!pushSupported) return null;
+  try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; }
+}
+async function saveSub(sub) {
+  const j = sub.toJSON();
+  const { error } = await db.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent.slice(0, 200) });
+  if (error) throw error;
+}
+async function renderPushBox() {
+  const box = $("pushBox");
+  box.replaceChildren();
+  const line = t => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); };
+  const iosHelp = "📲 To get notifications on your iPhone: tap Share, then Add to Home Screen, then open MINISAVE from your home screen and turn notifications on here.";
+  if (!pushSupported) { if (isIOS && !isStandalone) line(iosHelp); return; }
+  const key = await getPushKey();
+  if (!key) return;
+  if (Notification.permission === "denied") { line("🔕 Notifications are blocked. Turn them on for this site in your phone's settings."); return; }
+  const sub = await currentSub();
+  if (Notification.permission === "granted" && sub) { line("✓ Phone notifications are on."); return; }
+  if (isIOS && !isStandalone) { line(iosHelp); return; }
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "push-btn"; b.textContent = "🔔 Turn on notifications"; b.onclick = enablePush;
+  box.appendChild(b);
+}
+async function enablePush() {
+  const b = $("pushBox").querySelector("button");
+  if (b) { b.disabled = true; b.textContent = "Turning on..."; }
+  try {
+    const key = await getPushKey();
+    if (!key) throw new Error("Notifications are not available yet.");
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) });
+      await saveSub(sub);
+      reg.showNotification("MINISAVE", { body: "Notifications are on 🎉", icon: "/icon.png?v=4" });
+    }
+  } catch (err) { console.error(err); alert("Could not turn on notifications: " + (err.message || err)); }
+  renderPushBox();
+}
+async function syncPush() {
+  try {
+    if (!pushSupported || Notification.permission !== "granted") return;
+    if (!(await getPushKey())) return;
+    const sub = await currentSub();
+    if (sub) await saveSub(sub);
+  } catch (e) { console.error("Push sync error:", e); }
+}
+async function unlinkPush() {
+  try { const sub = await currentSub(); if (sub) await db.rpc("remove_push_subscription", { p_endpoint: sub.endpoint }); } catch (e) { console.error(e); }
+}
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

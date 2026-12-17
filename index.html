@@ -195,6 +195,28 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 .wa-mini p{color:#166534}
 .wa-icon{position:relative;width:36px;height:36px;flex:none;border-radius:11px;background:#25d366;display:grid;place-items:center;font-size:20px}
 .wa-icon img{position:absolute;inset:0;width:100%;height:100%;border-radius:11px}
+
+/* bigger bottom bar */
+nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap:8px}
+.bottom-nav a{flex:1;text-align:center;padding:14px 4px;border-radius:14px;font-size:15px;font-weight:800;color:#08172f}
+.bottom-nav a.shop-link{background:linear-gradient(135deg,#05070d,#173c63);color:#fff}
+/* smaller footer branding */
+.minisave-footer{padding:18px 15px}
+.footer-brand{font-size:15px;letter-spacing:1px}
+.minisave-footer p{font-size:11px;margin:4px 0 12px}
+
+.shop{display:block;background:#fff;color:#08172f;border-radius:16px;padding:22px;margin:14px auto;text-align:center;border-top:5px solid #e8b94f}
+.page .shop h4{color:#08172f;font-size:19px;margin:0}.page .shop p{color:#4a5568}
+.shop a{display:inline-block;background:#08172f;color:#fff;padding:12px 26px;border-radius:10px;font-weight:700;text-decoration:none}
+#chatList{height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;padding:10px 13px;border-radius:14px;background:#fff;color:#08172f;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{background:#e8b94f;align-self:flex-end}
+#signOutButton{display:block;width:auto!important;margin:18px auto!important;padding:8px 18px;font-size:13px}
+.bottom-nav a{font-size:13px}
+.card.card-sm{display:flex;align-items:center;gap:8px;padding:10px}
+.card-sm .icon{font-size:18px}
+.card-sm h3{margin:0;font-size:12px}
+.card-sm p{display:none}
 </style>
 </head>
 <body>
@@ -324,8 +346,8 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
     </div>
     <div class="card" onclick="showSection('goalsSection')"><div class="icon">🎯</div><h3>Savings Goals</h3><p>Plan towards your targets.</p></div>
     <div class="card" onclick="showSection('transactionsSection')"><div class="icon">📊</div><h3>Transactions</h3><p>View your money activity.</p></div>
-    <div class="card" onclick="showSection('campaignWithdrawalSection')"><div class="icon">💸</div><h3>Campaign Withdrawal</h3><p>Request a withdrawal from your approved campaign savings.</p></div>
-    <div class="card" onclick="showCampaignBalance()"><div class="icon">🎁</div><h3>Campaign Savings</h3><p>View campaign deposits, profits and balance.</p></div>
+    <div class="card card-sm" onclick="showSection('campaignWithdrawalSection')"><div class="icon">💸</div><h3>Campaign Withdrawal</h3><p>Request a withdrawal from your approved campaign savings.</p></div>
+    <div class="card card-sm" onclick="showCampaignBalance()"><div class="icon">🎁</div><h3>Campaign Savings</h3><p>View campaign deposits, profits and balance.</p></div>
   </div>
 
   <h3 class="section-title">Recent Activity</h3>
@@ -346,10 +368,35 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 </footer>
 
 <nav class="bottom-nav">
-  <a href="#" onclick="showSection(null);return false">Home</a>
-  <a href="#" onclick="showSection('goalsSection');return false">Savings</a>
-  <a href="#" onclick="showSection('transactionsSection');return false">Activity</a>
+  <a class="shop-link" href="#" onclick="showSection('shopSection');return false">🛍️ MiniShop</a>
+  <a href="#" onclick="openChat();return false">💬 MiniChat <b id="chatBadge" style="color:#e53935"></b></a>
+  <a href="#" onclick="openSettings();return false">⚙️ Settings</a>
 </nav>
+
+<!-- MINISHOP -->
+<section id="shopSection" class="page hidden"><button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<h3>🛍️ MiniShop</h3>
+<div class="shop"><h4>📶 Advance Data</h4><p>Fast, affordable data bundles.</p><a href="https://advance-data-store.netlify.app/#bundles" target="_blank" rel="noopener">Shop Now</a></div>
+<div class="shop"><h4>🧵 Mama G’s Fabric</h4><p>Beautiful fabrics for every occasion.</p><a href="https://mama-gladys-fashion.netlify.app/" target="_blank" rel="noopener">Shop Now</a></div>
+<div class="shop"><h4>👗 Zaklina Collection</h4><p>Stylish ladies’ wear for every occasion.</p><a href="https://zahklina-fashions.netlify.app/" target="_blank" rel="noopener">Shop Now</a></div>
+</section>
+
+<section id="chatSection" class="page hidden"><button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<h3>💬 MiniChat</h3><p>Chat privately with MINISAVE. We will never ask for your password or codes.</p>
+<div id="chatList"></div>
+<form id="chatForm"><input id="chatInput" maxlength="1000" placeholder="Type a message" autocomplete="off" required><button class="secondary">Send</button></form>
+<p class="message" id="chatMessage"></p></section>
+
+<section id="settingsSection" class="page hidden"><button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<h3>⚙️ Settings</h3>
+<form id="profileForm"><label>Full name<input id="setName" required></label><label>Phone number<input id="setPhone" type="tel" required></label><button class="secondary">Save Profile</button></form>
+<form id="passForm"><label>New password<input id="setPass" type="password" minlength="6" autocomplete="new-password" required></label><button class="secondary">Change Password</button></form>
+<p class="message" id="setMessage"></p>
+<button type="button" class="secondary" onclick="showSection(null);$('notificationBell').click()">Notifications</button>
+<button type="button" class="secondary" onclick="showSection('contactSection')">Contact</button>
+<button type="button" class="secondary" onclick="showSection('privacySection')">Privacy</button>
+<button type="button" class="secondary" onclick="showSection('termsSection')">Terms</button>
+<button type="button" class="secondary" onclick="showSection(null);$('signOutButton').click()">Sign Out</button></section>
 
 <!-- DEPOSIT -->
 <section id="depositSection" class="page hidden">
@@ -1745,6 +1792,48 @@ async function openMiniboxNow() {
 $("mbBox").addEventListener("click", openMiniboxNow);
 $("mbBox").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openMiniboxNow(); } });
 $("mbNext").addEventListener("click", mbSetState);
+
+/* ---------- MiniChat + Settings ---------- */
+const uid = async () => (await db.auth.getSession()).data.session?.user.id;
+async function loadChat() {
+  const id = await uid(); if (!id) return;
+  const open = !$("chatSection").classList.contains("hidden");
+  const { data, error } = await db.from("messages").select("sender,body,read_at").eq("user_id", id).order("id", { ascending: false }).limit(100);
+  if (error) { if (open) say("chatMessage", "Chat is unavailable right now."); return; }
+  const unread = data.filter(m => m.sender === "admin" && !m.read_at).length;
+  $("chatBadge").textContent = !open && unread ? unread : "";
+  if (!open) return;
+  const list = $("chatList"), html = data.reverse().map(m => '<div class="msg ' + (m.sender === "customer" ? "me" : "") + '">' + esc(m.body) + '</div>').join("");
+  if (list.innerHTML !== html) { list.innerHTML = html; list.scrollTop = list.scrollHeight; }
+  if (unread) await db.rpc("mark_chat_read", { p_user: id });
+}
+function openChat() { showSection("chatSection"); loadChat(); }
+$("chatForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const body = $("chatInput").value.trim(), id = await uid(); if (!body || !id) return;
+  const { error } = await db.from("messages").insert({ user_id: id, sender: "customer", body });
+  say("chatMessage", error ? "Message not sent. Try again." : "");
+  if (!error) { $("chatInput").value = ""; loadChat(); }
+});
+setInterval(() => { if (!document.hidden && appArea.style.display === "block") loadChat(); }, 5000);
+async function openSettings() {
+  showSection("settingsSection"); say("setMessage", "");
+  const { data } = await db.from("profiles").select("full_name,phone").eq("id", await uid()).maybeSingle();
+  $("setName").value = data?.full_name || ""; $("setPhone").value = data?.phone || "";
+}
+$("profileForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const full_name = $("setName").value.trim(), phone = $("setPhone").value.trim();
+  const { error } = await db.from("profiles").update({ full_name, phone }).eq("id", await uid());
+  say("setMessage", error ? "Not saved: " + error.message : "Profile saved.");
+  if (!error) $("customerName").textContent = full_name;
+});
+$("passForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const { error } = await db.auth.updateUser({ password: $("setPass").value });
+  say("setMessage", error ? error.message : "Password changed.");
+  if (!error) e.target.reset();
+});
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

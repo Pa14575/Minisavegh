@@ -341,7 +341,7 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
       <span class="minibox-badge" id="miniboxBadge" hidden>0</span>
     </div>
     <div class="card" onclick="showSection('goalsSection')"><div class="icon">🎯</div><h3>Savings Goals</h3><p>Plan towards your targets.</p></div>
-    <div class="card" onclick="showSection('transactionsSection')"><div class="icon">📊</div><h3>Transactions</h3><p>View your money activity.</p></div>
+    <div class="card" onclick="openReceipts()"><div class="icon">🧾</div><h3>Download Receipt</h3><p>Proof of your deposits and withdrawals.</p></div>
     <div class="card" onclick="showSection('campaignWithdrawalSection')"><div class="icon">💸</div><h3>Campaign Withdrawal</h3><p>Request a withdrawal from your approved campaign savings.</p></div>
     <div class="card" onclick="showCampaignBalance()"><div class="icon">🎁</div><h3>Campaign Savings</h3><p>View campaign deposits, profits and balance.</p></div>
   </div>
@@ -393,6 +393,12 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
 <button type="button" class="secondary" onclick="showSection('privacySection')">Privacy</button>
 <button type="button" class="secondary" onclick="showSection('termsSection')">Terms</button>
 <button type="button" class="secondary" onclick="showSection(null);$('signOutButton').click()">Sign Out</button></section>
+
+<!-- RECEIPTS -->
+<section id="receiptSection" class="page hidden">
+<button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<h3>🧾 Receipts</h3><p>Receipts appear after your request is approved.</p>
+<div id="receiptView"></div><div id="receiptList"></div></section>
 
 <!-- DEPOSIT -->
 <section id="depositSection" class="page hidden">
@@ -1830,6 +1836,59 @@ $("passForm").addEventListener("submit", async e => {
   say("setMessage", error ? error.message : "Password changed.");
   if (!error) e.target.reset();
 });
+
+/* ---------- receipts ---------- */
+async function openReceipts() {
+  showSection("receiptSection");
+  const list = $("receiptList"); $("receiptView").replaceChildren(); list.textContent = "Loading...";
+  const id = await uid();
+  const kinds = [["deposits","Deposit"],["withdrawals","Withdrawal"],["campaign_deposit_requests","Campaign Deposit"],["campaign_withdrawal_requests","Campaign Withdrawal"]];
+  const res = await Promise.all(kinds.map(k => db.from(k[0]).select("*").eq("user_id", id)));
+  const rows = res.flatMap((r, i) => (r.data || []).map(x => ({ ...x, kind: kinds[i][1] })))
+    .filter(x => ["approved","completed","confirmed","paid","success","successful"].includes(String(x.status).toLowerCase()))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  list.textContent = res.some(r => r.error) ? "Some records could not be loaded." : rows.length ? "" : "No approved transactions yet.";
+  rows.forEach(x => {
+    const b = document.createElement("button");
+    b.className = "secondary"; b.style.cssText = "display:block;width:100%;margin:8px auto";
+    b.textContent = x.kind + " · " + money(x.amount) + " · " + new Date(x.created_at).toLocaleDateString("en-GB");
+    b.onclick = () => drawReceipt(x);
+    list.appendChild(b);
+  });
+}
+function drawReceipt(x) {
+  const out = /Withdrawal/.test(x.kind), num = String(x.momo_number || x.withdrawal_number || "");
+  const lines = [["Name", $("customerName").textContent], ["Type", x.kind], ["Amount", money(x.amount)]];
+  if (out) { const f = x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount); lines.push(["1% fee", money(f)], ["You receive", money(x.amount - f)]); }
+  lines.push(["MoMo", num ? "***" + num.slice(-4) : "-"], ["Requested", new Date(x.created_at).toLocaleString("en-GB")], ["Status", "APPROVED"], ["Receipt no.", String(x.id).slice(0, 8).toUpperCase()]);
+  const c = document.createElement("canvas"); c.width = 700; c.height = 220 + lines.length * 60;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 700, c.height);
+  g.fillStyle = "#08172f"; g.fillRect(0, 0, 700, 130);
+  g.fillStyle = "#e8b94f"; g.textAlign = "center"; g.font = "bold 44px Arial"; g.fillText("MINISAVE", 350, 65);
+  g.font = "24px Arial"; g.fillText("Transaction Receipt", 350, 105);
+  lines.forEach((l, i) => {
+    const y = 190 + i * 60; g.font = "26px Arial";
+    g.textAlign = "left"; g.fillStyle = "#718096"; g.fillText(l[0], 40, y);
+    g.textAlign = "right"; g.fillStyle = "#08172f"; g.fillText(l[1], 660, y, 430);
+  });
+  const url = c.toDataURL("image/png"), img = new Image(), a = document.createElement("a");
+  img.src = url; img.alt = "Receipt"; img.style.width = "100%";
+  a.href = url; a.download = "minisave-receipt.png"; a.textContent = "⬇ Download Receipt";
+  a.style.cssText = "display:block;text-align:center;background:#d9ad45;color:#101d35;padding:13px;border-radius:10px;font-weight:700;margin:10px 0";
+  const send = document.createElement("button");
+  send.type = "button"; send.textContent = "📤 Send to Group";
+  send.style.cssText = "display:block;width:100%;background:#25d366;color:#000;margin:10px 0";
+  const bytes = Uint8Array.from(atob(url.split(",")[1]), ch => ch.charCodeAt(0));
+  const file = new File([bytes], "minisave-receipt.png", { type: "image/png" });
+  send.onclick = async () => {
+    if (!navigator.canShare?.({ files: [file] })) return alert("Sharing is not supported here. Download the receipt, then attach it in the WhatsApp group.");
+    try { await navigator.share({ files: [file] }); }
+    catch (err) { if (err.name !== "AbortError") alert("Could not share. Please download the receipt instead."); }
+  };
+  $("receiptView").replaceChildren(img, a, send);
+  $("receiptView").scrollIntoView();
+}
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

@@ -329,6 +329,11 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
     <div class="carousel-indicators" id="carouselIndicators"><span class="active"></span><span></span><span></span><span></span></div>
   </div>
 
+  <div id="advertBox" class="hidden" style="margin-bottom:20px">
+    <b id="advertTitle"></b>
+    <video id="advertVideo" muted autoplay playsinline controls style="width:100%;max-height:420px;border-radius:14px;background:#000;margin-top:8px"></video>
+  </div>
+
   <h3 class="section-title">Your Savings</h3>
   <div class="grid mb-grid">
     <a class="card minibox-mini wa-mini" href="https://chat.whatsapp.com/Ku4fnOmCB3p5KGXEL0NU5S?s=cl&amp;p=a&amp;iam=2" target="_blank" rel="noopener">
@@ -1015,7 +1020,8 @@ async function loadMyMinisaveAccount() {
     loadGoals(user.id),
     loadChristmasCampaign(user.id, profile),
     loadMinisaveCarousel(),
-    loadMiniboxCount()
+    loadMiniboxCount(),
+    loadAdvert()
   ]);
 }
 
@@ -1888,6 +1894,16 @@ function drawReceipt(x) {
   };
   $("receiptView").replaceChildren(img, a, send);
   $("receiptView").scrollIntoView();
+}
+
+/* ---------- advert ---------- */
+async function loadAdvert() {
+  const { data } = await db.from("adverts").select("title,video_url").eq("id", 1).maybeSingle();
+  $("advertBox").classList.toggle("hidden", !data);
+  if (!data) return;
+  $("advertTitle").textContent = data.title || "";
+  const v = $("advertVideo");
+  if (v.getAttribute("src") !== data.video_url) v.src = data.video_url;
 }
 
 /* ---------- session restore + service worker ---------- */

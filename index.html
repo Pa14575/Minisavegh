@@ -1907,14 +1907,24 @@ function drawReceipt(x) {
 }
 
 /* ---------- advert ---------- */
-async function loadAdvert() {
-  const { data } = await db.from("adverts").select("title,video_url").eq("id", 1).maybeSingle();
-  $("advertBox").classList.toggle("hidden", !data);
-  if (!data) return;
-  $("advertTitle").textContent = data.title || "";
-  const v = $("advertVideo");
-  if (v.getAttribute("src") !== data.video_url) v.src = data.video_url;
+let ads = [], adAt = 0;
+function showAd(i, slide) {
+  adAt = (i + ads.length) % ads.length;
+  const v = $("advertVideo"), ad = ads[adAt];
+  $("advertTitle").textContent = (ad.title || "") + (ads.length > 1 ? " (" + (adAt + 1) + "/" + ads.length + ")" : "");
+  v.src = ad.video_url;
+  v.play().catch(() => {});
+  if (slide && v.animate) v.animate([{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], 400);
 }
+async function loadAdvert() {
+  const { data, error } = await db.from("adverts").select("title,video_url").order("id");
+  if (error) return console.error(error);
+  const changed = JSON.stringify(data) !== JSON.stringify(ads);
+  ads = data;
+  $("advertBox").classList.toggle("hidden", !ads.length);
+  if (ads.length && changed) showAd(0);
+}
+$("advertVideo").addEventListener("ended", () => { if (ads.length) showAd(adAt + 1, true); });
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

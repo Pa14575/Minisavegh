@@ -1,6 +1,6 @@
 // MINISAVE CUSTOMER SERVICE WORKER
 // Save Small. Grow Big.
-const CACHE_NAME = "minisave-customer-v7";
+const CACHE_NAME = "minisave-customer-v8";
 const APP_FILES = ["/", "/index.html", "/manifest.json", "/icon.svg", "/icon-192.png", "/icon.png"];
 
 self.addEventListener("install", event => {

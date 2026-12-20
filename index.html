@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#08172f">
 <meta name="description" content="MINISAVE — Save Small. Grow Big. Plan your savings and track your progress.">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=5">
-<link rel="apple-touch-icon" href="/icon.png?v=5">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon.png?v=6">
+<link rel="apple-touch-icon" href="/icon.png?v=6">
 <title>MINISAVE | Save Small. Grow Big.</title>
 <style>
 :root{--navy:#08172f;--navy2:#173c63;--gold:#e8b94f;--bg:#f4f6fa;--muted:#718096}
@@ -2046,7 +2046,7 @@ $("spinGo").addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=8").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=9").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>

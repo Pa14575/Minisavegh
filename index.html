@@ -263,6 +263,8 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 .balance-card.campaign-balance-card .label{color:#101d35}
 .actions .primary{background:linear-gradient(90deg,#bfe6fc,#86c8f0);color:#08172f}
 .actions button{display:flex;align-items:center;justify-content:center;gap:8px}
+#meetingBox{background:#08172f;border:1px solid #d9a52e;border-radius:16px;padding:16px;margin-bottom:20px;color:#fff;text-align:center}
+#meetingBox .join{display:inline-block;background:#d9a52e;color:#10213c;font-weight:700;padding:11px 26px;border-radius:10px;text-decoration:none;margin:10px 0 6px}
 </style>
 </head>
 <body>
@@ -383,6 +385,14 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     <b id="advertTitle"></b>
     <video id="advertVideo" muted autoplay playsinline controls style="display:block;width:100%;max-width:320px;height:180px;object-fit:contain;border-radius:14px;background:#000;margin:8px auto 0"></video>
     <div id="advertDots" style="display:flex;justify-content:center;gap:6px;margin-top:8px"></div>
+  </div>
+
+  <div id="meetingBox" class="hidden">
+    <div style="color:#ffd36a;font-size:12px;font-weight:700;letter-spacing:1px">🎥 LIVE MEETING</div>
+    <h3 id="meetingTitle" style="margin:6px 0;color:#fff"></h3>
+    <div id="meetingWhen" style="font-size:13px"></div>
+    <a id="meetingJoin" class="join" href="#" target="_blank" rel="noopener">Join Meeting</a>
+    <div id="meetingNote" style="font-size:12px;color:#d5dbea"></div>
   </div>
 
   <h3 class="section-title">Your Savings</h3>
@@ -1091,7 +1101,8 @@ async function loadMyMinisaveAccount() {
     loadMinisaveCarousel(),
     loadMiniboxCount(),
     loadAdvert(),
-    loadFeatures()
+    loadFeatures(),
+    loadMeeting()
   ]);
 }
 
@@ -1107,6 +1118,7 @@ async function refreshBalances() {
   if (!cw.error) $("campaignBalanceAmount").textContent = money(cw.data?.balance);
   loadMiniboxCount();
   loadFeatures();
+  loadMeeting();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
@@ -2055,6 +2067,18 @@ $("spinGo").addEventListener("click", async () => {
     const u = await uid(); if (u) loadTransactions(u);
   }, 4300);
 });
+
+/* ---------- Live meeting ---------- */
+async function loadMeeting() {
+  const { data } = await db.from("live_meeting").select("enabled,title,link,starts_at,note").eq("id", 1).maybeSingle();
+  const ok = !!(data && data.enabled && /^https:\/\//.test(data.link || ""));
+  $("meetingBox").classList.toggle("hidden", !ok);
+  if (!ok) return;
+  $("meetingTitle").textContent = data.title || "Live Meeting";
+  $("meetingWhen").textContent = data.starts_at ? new Date(data.starts_at).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  $("meetingJoin").href = data.link;
+  $("meetingNote").textContent = data.note || "Tip: turn off your camera to save data.";
+}
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

@@ -240,6 +240,7 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
 #spinGo{position:absolute;top:50%;left:50%;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;padding:0;z-index:2;background:radial-gradient(circle at 35% 30%,#fff7c2,#facc15 55%,#d9a406);color:#4c1d95;font-weight:900;font-size:18px;box-shadow:0 4px 14px #0006}
 #spinGo:disabled{opacity:.75}
 #spinLast{background:#00000033;border-radius:16px;padding:14px;margin-top:16px;text-align:left}
+#advertVideo{touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -359,6 +360,7 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
   <div id="advertBox" class="hidden" style="margin-bottom:20px">
     <b id="advertTitle"></b>
     <video id="advertVideo" muted autoplay playsinline controls style="display:block;width:100%;max-width:320px;height:180px;object-fit:contain;border-radius:14px;background:#000;margin:8px auto 0"></video>
+    <div id="advertDots" style="display:flex;justify-content:center;gap:6px;margin-top:8px"></div>
   </div>
 
   <h3 class="section-title">Your Savings</h3>
@@ -1950,7 +1952,8 @@ function showAd(i, slide) {
   $("advertTitle").textContent = (ad.title || "") + (ads.length > 1 ? " (" + (adAt + 1) + "/" + ads.length + ")" : "");
   v.src = ad.video_url;
   v.play().catch(() => {});
-  if (slide && v.animate) v.animate([{ transform: "translateX(60px)", opacity: 0 }, { transform: "none", opacity: 1 }], 400);
+  $("advertDots").replaceChildren(...(ads.length > 1 ? ads : []).map((_, k) => { const d = document.createElement("span"); d.style.cssText = "height:8px;border-radius:8px;width:" + (k === adAt ? 22 : 8) + "px;background:" + (k === adAt ? "#d9a52e" : "#aaa"); return d; }));
+  if (slide && v.animate) v.animate([{ transform: "translateX(" + (slide === "right" ? -60 : 60) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], 400);
 }
 async function loadAdvert() {
   const { data, error } = await db.from("adverts").select("title,video_url").order("id");
@@ -1961,6 +1964,15 @@ async function loadAdvert() {
   if (ads.length && changed) showAd(0);
 }
 $("advertVideo").addEventListener("ended", () => { if (ads.length) showAd(adAt + 1, true); });
+(function () {
+  const v = $("advertVideo"); let x0 = 0, y0 = 0, ok = false;
+  v.addEventListener("touchstart", e => { const t = e.changedTouches[0]; ok = t.clientY < v.getBoundingClientRect().bottom - 56; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  v.addEventListener("touchend", e => {
+    if (!ok || ads.length < 2) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) showAd(adAt + (dx < 0 ? 1 : -1), dx < 0 ? "left" : "right");
+  }, { passive: true });
+})();
 
 /* ---------- Spin & Win + card switches ---------- */
 let spinCount = 0, spinPrizes = [], spinAngle = 0, spinBusy = false;
@@ -1997,13 +2009,15 @@ async function openSpin() {
   showSection("spinSection"); say("spinMessage", "");
   const { data } = await db.from("spin_prizes").select("id,label").eq("active", true).order("id");
   spinPrizes = data || [];
+  if (!spinPrizes.length) say("spinMessage", "Prizes are not ready yet. Please try again later.");
   const w = $("wheel"), n = spinPrizes.length || 1, cols = ["#f43f5e", "#6366f1", "#facc15", "#8b5cf6", "#ec4899"];
   w.style.background = "conic-gradient(" + Array.from({ length: n }, (_, i) => cols[i % 5] + " " + (i * 360 / n) + "deg " + ((i + 1) * 360 / n) + "deg").join(",") + ")";
   w.replaceChildren(...spinPrizes.map((p, i) => { const s = document.createElement("span"); s.textContent = p.label; s.style.transform = "rotate(" + ((i + .5) * 360 / n - 90) + "deg) translateX(56px)"; return s; }));
   loadSpinCount();
 }
 $("spinGo").addEventListener("click", async () => {
-  if (spinBusy || !spinPrizes.length) return;
+  if (spinBusy) return;
+  if (!spinPrizes.length) return say("spinMessage", "Prizes are not ready yet. Please try again later.");
   spinBusy = true; $("spinGo").disabled = true; say("spinMessage", "Spinning...");
   const { data, error } = await db.rpc("claim_spin");
   if (error) { spinBusy = false; say("spinMessage", error.message); return loadSpinCount(); }

@@ -244,6 +244,25 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
 body:not(.in-app){display:flex;align-items:center;justify-content:center;min-height:100dvh;padding:18px 0;background:#9fd6f6 url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1000 1600%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23d6f0ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%239fd6f6%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221000%22 height=%221600%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M0 380C200 280 400 500 650 400S900 320 1000 370V1600H0Z%22 fill=%22%23b4e0fa%22/%3E%3Cpath d=%22M0 380C200 280 400 500 650 400S900 320 1000 370%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.5%22 stroke-width=%224%22/%3E%3Cpath d=%22M0 700C250 580 450 800 700 680S920 600 1000 640V1600H0Z%22 fill=%22%2392cff3%22/%3E%3Cpath d=%22M0 700C250 580 450 800 700 680S920 600 1000 640%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.45%22 stroke-width=%224%22/%3E%3Cpath d=%22M0 1000C300 880 520 1120 760 980S940 920 1000 950V1600H0Z%22 fill=%22%2378bfec%22/%3E%3Cpath d=%22M0 1000C300 880 520 1120 760 980S940 920 1000 950%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.4%22 stroke-width=%224%22/%3E%3Cpath d=%22M0 1300C200 1200 480 1400 720 1280S920 1230 1000 1250V1600H0Z%22 fill=%22%235fb0e4%22/%3E%3Cpath d=%22M0 1300C200 1200 480 1400 720 1280S920 1230 1000 1250%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.35%22 stroke-width=%224%22/%3E%3C/svg%3E") center/cover fixed no-repeat}
 body:not(.in-app) .auth-screen{margin:0 auto;width:calc(100% - 36px);border-radius:14px;box-shadow:0 10px 35px #08172f33;text-align:center}
 body:not(.in-app) .auth-screen .logo,body:not(.in-app) .auth-screen .tagline{text-align:center}
+body.in-app{background:#d9f1ff url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1000 1600%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23d9f1ff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23bde4fb%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%221000%22 height=%221600%22 fill=%22url(%23g)%22/%3E%3Cpath d=%22M0 380C200 280 400 500 650 400S900 320 1000 370V1600H0Z%22 fill=%22%23cbeafc%22/%3E%3Cpath d=%22M0 380C200 280 400 500 650 400S900 320 1000 370%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.55%22 stroke-width=%224%22/%3E%3Cpath d=%22M0 760C250 640 450 860 700 740S920 660 1000 700V1600H0Z%22 fill=%22%23c0e5fb%22/%3E%3Cpath d=%22M0 760C250 640 450 860 700 740S920 660 1000 700%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.5%22 stroke-width=%224%22/%3E%3Cpath d=%22M0 1120C300 1000 520 1240 760 1100S940 1040 1000 1070V1600H0Z%22 fill=%22%23b7e0fa%22/%3E%3Cpath d=%22M0 1120C300 1000 520 1240 760 1100S940 1040 1000 1070%22 fill=%22none%22 stroke=%22%23fff%22 stroke-opacity=%22.45%22 stroke-width=%224%22/%3E%3C/svg%3E") center/cover fixed no-repeat}
+.section-title{display:inline-block;background:#ffffffb3;padding:6px 14px;border-radius:20px}
+/* sky-blue header, balance cards and actions */
+header{background:linear-gradient(90deg,#a8dcf9,#5fb0e4);color:#08172f}
+header .tagline{color:#0b3a63}
+header .logo{color:#08172f}
+header .logo span{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px 0 rgba(0,0,0,.5),-1px 1px 0 rgba(0,0,0,.5),1px 1px 0 rgba(0,0,0,.5)}
+header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px 0 rgba(0,0,0,.5),-1px 1px 0 rgba(0,0,0,.5),1px 1px 0 rgba(0,0,0,.5)}
+.notification-bell svg{fill:#fff0b3;stroke:#1a1a1a;stroke-width:1.6}
+.profile{background:#08172f;color:#fff}
+.savings-banner{background:linear-gradient(90deg,#173c63,#2a5f8f)}
+.savings-banner h3{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px 0 rgba(0,0,0,.5),-1px 1px 0 rgba(0,0,0,.5),1px 1px 0 rgba(0,0,0,.5)}
+.balance-cards{background:#c9e8fb}
+.balance-card{background:linear-gradient(90deg,#bfe6fc,#86c8f0);color:#08172f}
+.balance-card .label{color:#0b3a63}
+.balance-card.campaign-balance-card{background:linear-gradient(90deg,#fff9de,#fff0b3);color:#101d35}
+.balance-card.campaign-balance-card .label{color:#101d35}
+.actions .primary{background:linear-gradient(90deg,#bfe6fc,#86c8f0);color:#08172f}
+.actions button{display:flex;align-items:center;justify-content:center;gap:8px}
 </style>
 </head>
 <body>
@@ -329,8 +348,8 @@ body:not(.in-app) .auth-screen .logo,body:not(.in-app) .auth-screen .tagline{tex
 
   <div class="label">Your savings at a glance</div>
   <div class="actions">
-    <button class="primary" onclick="showSection('depositSection')">＋ Add Money</button>
-    <button class="secondary" onclick="showSection('withdrawSection')">↗ Withdraw</button>
+    <button class="primary" onclick="showSection('depositSection')"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 1v8m-3.5-3.5L12 9l3.5-3.5" stroke="#16a34a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="12" width="22" height="17" rx="4" fill="#173c63"/><rect x="17" y="17" width="11" height="8" rx="3" fill="#ffd60a"/><circle cx="22" cy="21" r="1.5" fill="#173c63"/></svg> Add Money</button>
+    <button class="secondary" onclick="showSection('withdrawSection')"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 9V1m-3.5 3.5L12 1l3.5 3.5" stroke="#ea580c" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="12" width="22" height="17" rx="4" fill="#805b0b"/><rect x="17" y="17" width="11" height="8" rx="3" fill="#ffd60a"/><circle cx="22" cy="21" r="1.5" fill="#805b0b"/></svg> Withdraw</button>
   </div>
 
   <!-- CAROUSEL -->

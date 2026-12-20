@@ -224,6 +224,22 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
 .minisave-slide .christmas-badge{padding:4px 8px;font-size:9px}
 .carousel-indicators{padding:8px}
 .bottom-nav a{font-size:12px;padding:14px 2px}
+.minibox-mini.spin-card{border:0;color:#fff;border-radius:22px;background:linear-gradient(90deg,#ee4266,#a855f7);animation:spinGlow 2.4s ease-in-out infinite}
+.spin-card::after{display:none}
+.minibox-mini.spin-card h3,.minibox-mini.spin-card p{color:#fff;text-shadow:none}
+@keyframes spinGlow{0%,100%{box-shadow:0 0 10px #a855f788,0 0 22px #ee426655}50%{box-shadow:0 0 18px #a855f7cc,0 0 34px #ee4266aa}}
+#spinSection:not(.hidden){background:linear-gradient(160deg,#6d28d9,#a855f7 55%,#ec4899);text-align:center}
+#spinSection .spin-x{position:absolute;right:16px;top:16px;margin:0;width:44px;height:44px;border-radius:50%;padding:0;background:#ffffff44;color:#fff;font-size:20px}
+.spin-pill{display:inline-block;background:#ffffff40;color:#fff;font-weight:800;letter-spacing:1px;padding:9px 18px;border-radius:30px;margin-top:30px}
+#spinSection h2{color:#fff;font-size:30px;margin:14px 0 6px}
+#spinSection p{color:#fff}
+#wheelBox{position:relative;width:290px;height:290px;margin:34px auto 20px}
+#wheel{position:absolute;inset:0;border-radius:50%;border:8px solid #facc15;overflow:hidden;box-shadow:0 0 0 6px #ffffff33,0 10px 30px #0006;transition:transform 4s cubic-bezier(.15,.7,.1,1)}
+#wheel span{position:absolute;top:50%;left:50%;width:78px;height:20px;line-height:20px;margin-top:-10px;transform-origin:0 50%;text-align:center;font-weight:800;font-size:14px;color:#fff;text-shadow:0 1px 3px #0007;white-space:nowrap}
+#wheelPointer{position:absolute;top:-22px;left:50%;margin-left:-22px;width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:42px solid #facc15;z-index:3;filter:drop-shadow(0 2px 3px #0006)}
+#spinGo{position:absolute;top:50%;left:50%;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;padding:0;z-index:2;background:radial-gradient(circle at 35% 30%,#fff7c2,#facc15 55%,#d9a406);color:#4c1d95;font-weight:900;font-size:18px;box-shadow:0 4px 14px #0006}
+#spinGo:disabled{opacity:.75}
+#spinLast{background:#00000033;border-radius:16px;padding:14px;margin-top:16px;text-align:left}
 </style>
 </head>
 <body>
@@ -356,6 +372,11 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
       <div><h3>MiniBox</h3><p id="miniboxCardNote">No box right now</p></div>
       <span class="minibox-badge" id="miniboxBadge" hidden>0</span>
     </div>
+    <div class="card minibox-mini spin-card hidden" id="spinCard" onclick="openSpin()">
+      <div class="minibox-mini-icon">🎁</div>
+      <div><h3>Spin &amp; Win</h3><p id="spinCardNote">No spin right now</p></div>
+      <span class="minibox-badge" id="spinBadge" hidden>0</span>
+    </div>
     <div class="card" onclick="showSection('goalsSection')"><div class="icon">🎯</div><h3>Savings Goals</h3><p>Plan towards your targets.</p></div>
     <div class="card" onclick="openReceipts()"><div class="icon">🧾</div><h3>Download Receipt</h3><p>Proof of your deposits and withdrawals.</p></div>
     <div class="card" onclick="showSection('campaignWithdrawalSection')"><div class="icon">💸</div><h3>Campaign Withdrawal</h3><p>Request a withdrawal from your approved campaign savings.</p></div>
@@ -416,6 +437,17 @@ nav.bottom-nav{padding:14px 8px calc(16px + env(safe-area-inset-bottom,0px));gap
 <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
 <h3>🧾 Receipts</h3><p>Receipts appear after your request is approved.</p>
 <div id="receiptView"></div><div id="receiptList"></div></section>
+
+<!-- SPIN & WIN -->
+<section id="spinSection" class="page hidden">
+<button type="button" class="spin-x" onclick="showSection(null)" aria-label="Close">✕</button>
+<div><span class="spin-pill">🎉 SPIN &amp; WIN</span></div>
+<h2>Win FREE rewards</h2>
+<p>Spin the wheel · winners get it added to their Available Balance</p>
+<div id="wheelBox"><div id="wheelPointer"></div><div id="wheel"></div><button type="button" id="spinGo">SPIN</button></div>
+<p id="spinIntro" style="font-size:20px;font-weight:800"></p>
+<p class="message" id="spinMessage" role="status"></p>
+<div id="spinLast" class="hidden"></div></section>
 
 <!-- DEPOSIT -->
 <section id="depositSection" class="page hidden">
@@ -1033,7 +1065,8 @@ async function loadMyMinisaveAccount() {
     loadChristmasCampaign(user.id, profile),
     loadMinisaveCarousel(),
     loadMiniboxCount(),
-    loadAdvert()
+    loadAdvert(),
+    loadFeatures()
   ]);
 }
 
@@ -1048,6 +1081,7 @@ async function refreshBalances() {
   if (!w.error) $("walletBalance").textContent = money(w.data?.balance);
   if (!cw.error) $("campaignBalanceAmount").textContent = money(cw.data?.balance);
   loadMiniboxCount();
+  loadFeatures();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
@@ -1927,6 +1961,63 @@ async function loadAdvert() {
   if (ads.length && changed) showAd(0);
 }
 $("advertVideo").addEventListener("ended", () => { if (ads.length) showAd(adAt + 1, true); });
+
+/* ---------- Spin & Win + card switches ---------- */
+let spinCount = 0, spinPrizes = [], spinAngle = 0, spinBusy = false;
+async function loadFeatures() {
+  const f = { minibox: true, spin: false };
+  const { data, error } = await db.from("app_features").select("key,enabled");
+  if (!error && data) data.forEach(r => { f[r.key] = r.enabled; });
+  $("miniboxCard").classList.toggle("hidden", !f.minibox);
+  $("spinCard").classList.toggle("hidden", !f.spin);
+  if (f.spin) loadSpinCount();
+}
+async function loadSpinCount() {
+  const used = db.from("spin_tokens").select("id", { count: "exact", head: true }).not("used_at", "is", null);
+  const [a, b, l] = await Promise.all([
+    db.from("spin_tokens").select("id", { count: "exact", head: true }).is("used_at", null), used,
+    db.from("spin_tokens").select("prize_label,prize_amount,used_at").not("used_at", "is", null).order("used_at", { ascending: false }).limit(1)
+  ]);
+  spinCount = a.count || 0;
+  $("spinBadge").hidden = spinCount === 0; $("spinBadge").textContent = spinCount;
+  $("spinCardNote").textContent = spinCount === 0 ? "No spin right now" : spinCount === 1 ? "1 spin waiting!" : spinCount + " spins waiting!";
+  $("spinIntro").textContent = spinCount ? "You have " + spinCount + " spin" + (spinCount > 1 ? "s" : "") + ". Tap SPIN!" : (b.count ? "You've already spun this promo. Try again later!" : "No spin right now. MINISAVE will send you one.");
+  $("spinGo").disabled = spinCount === 0 || spinBusy;
+  const last = l.data && l.data[0], box = $("spinLast");
+  box.classList.toggle("hidden", !last);
+  if (last) {
+    const t = document.createElement("b"), d = document.createElement("div");
+    t.textContent = Number(last.prize_amount) > 0 ? "✅ " + money(last.prize_amount) + " · Won!" : "No prize that time";
+    t.style.fontSize = "18px";
+    d.textContent = new Date(last.used_at).toLocaleString("en-GB"); d.style.fontSize = "13px";
+    box.replaceChildren(t, d);
+  }
+}
+async function openSpin() {
+  showSection("spinSection"); say("spinMessage", "");
+  const { data } = await db.from("spin_prizes").select("id,label").eq("active", true).order("id");
+  spinPrizes = data || [];
+  const w = $("wheel"), n = spinPrizes.length || 1, cols = ["#f43f5e", "#6366f1", "#facc15", "#8b5cf6", "#ec4899"];
+  w.style.background = "conic-gradient(" + Array.from({ length: n }, (_, i) => cols[i % 5] + " " + (i * 360 / n) + "deg " + ((i + 1) * 360 / n) + "deg").join(",") + ")";
+  w.replaceChildren(...spinPrizes.map((p, i) => { const s = document.createElement("span"); s.textContent = p.label; s.style.transform = "rotate(" + ((i + .5) * 360 / n - 90) + "deg) translateX(56px)"; return s; }));
+  loadSpinCount();
+}
+$("spinGo").addEventListener("click", async () => {
+  if (spinBusy || !spinPrizes.length) return;
+  spinBusy = true; $("spinGo").disabled = true; say("spinMessage", "Spinning...");
+  const { data, error } = await db.rpc("claim_spin");
+  if (error) { spinBusy = false; say("spinMessage", error.message); return loadSpinCount(); }
+  const idx = Math.max(0, spinPrizes.findIndex(p => p.id === data.prize_id)), n = spinPrizes.length;
+  const target = 360 - (idx + .5) * 360 / n;
+  spinAngle += 360 * 5 + ((target - spinAngle % 360) + 360) % 360;
+  $("wheel").style.transform = "rotate(" + spinAngle + "deg)";
+  setTimeout(async () => {
+    spinBusy = false;
+    say("spinMessage", Number(data.amount) > 0 ? "🎉 You won " + money(data.amount) + "! It has been added to your Available Balance." : "No prize this time. Better luck next spin!");
+    await Promise.all([refreshBalances(), loadSpinCount()]);
+    const u = await uid(); if (u) loadTransactions(u);
+  }, 4300);
+});
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

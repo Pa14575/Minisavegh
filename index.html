@@ -265,6 +265,11 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 .actions button{display:flex;align-items:center;justify-content:center;gap:8px}
 #meetingBox{background:#08172f;border:1px solid #d9a52e;border-radius:16px;padding:16px;margin-bottom:20px;color:#fff;text-align:center}
 #meetingBox .join{display:inline-block;background:#d9a52e;color:#10213c;font-weight:700;padding:11px 26px;border-radius:10px;text-decoration:none;margin:10px 0 6px}
+.mb-top,.mb-four{grid-template-columns:1fr 1fr;grid-template-rows:none;gap:10px;padding:0 9px;margin-bottom:10px}
+.mb-four .card{height:100px;min-height:100px;padding:13px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.mb-four .card .icon{font-size:20px;line-height:1}
+.mb-four .card h3{font-size:13px;margin:6px 0 2px}
+.mb-four .card p{font-size:10.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -396,7 +401,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   </div>
 
   <h3 class="section-title">Your Savings</h3>
-  <div class="grid mb-grid">
+  <div class="grid mb-top">
     <a class="card minibox-mini wa-mini" href="https://chat.whatsapp.com/Ku4fnOmCB3p5KGXEL0NU5S?s=cl&amp;p=a&amp;iam=2" target="_blank" rel="noopener">
       <span class="wa-icon">💬<img src="/whatsapp.png" alt="" onerror="this.remove()"></span>
       <div><h3>WhatsApp</h3><p>Join our group</p></div>
@@ -411,6 +416,8 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
       <div><h3>Spin &amp; Win</h3><p id="spinCardNote">No spin right now</p></div>
       <span class="minibox-badge" id="spinBadge" hidden>0</span>
     </div>
+    </div>
+  <div class="grid mb-four">
     <div class="card" onclick="showSection('goalsSection')"><div class="icon">🎯</div><h3>Savings Goals</h3><p>Plan towards your targets.</p></div>
     <div class="card" onclick="openReceipts()"><div class="icon">🧾</div><h3>Download Receipt</h3><p>Proof of your deposits and withdrawals.</p></div>
     <div class="card" onclick="showSection('campaignWithdrawalSection')"><div class="icon">💸</div><h3>Campaign Withdrawal</h3><p>Request a withdrawal from your approved campaign savings.</p></div>
@@ -579,10 +586,6 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <h3>🕒 Latest Activity</h3>
   <button type="button" onclick="loadCampaignSavingsDetails()" style="background:#eaf0f7;color:#08172f;padding:8px 14px;margin-bottom:10px">↻ Refresh</button>
   <div id="campaignSavingsHistory">Loading campaign savings history...</div>
-  <div class="balance-card campaign-balance-card"><div class="label">Current Campaign Savings Balance</div><div class="amount" id="campaignSavingsCurrentBalance">GH₵ 0.00</div></div>
-  <div class="card"><h3>Approved Campaign Deposits</h3><div id="approvedCampaignDepositsTotal">GH₵ 0.00</div></div>
-  <div class="card"><h3>Approved Profits</h3><div id="approvedCampaignProfitsTotal">GH₵ 0.00</div></div>
-  <div class="card"><h3>Approved Campaign Withdrawals</h3><div id="approvedCampaignWithdrawalsTotal">GH₵ 0.00</div></div>
 </section>
 
 <!-- CAMPAIGN WITHDRAWAL -->
@@ -1170,10 +1173,6 @@ async function loadCampaignSavingsDetails() {
   rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   const sum = type => rows.filter(r => r.type === type).reduce((s, r) => s + Number(r.amount || 0), 0);
-  $("approvedCampaignDepositsTotal").textContent = money(sum("deposit"));
-  $("approvedCampaignProfitsTotal").textContent = money(sum("profit"));
-  $("approvedCampaignWithdrawalsTotal").textContent = money(sum("withdrawal"));
-  $("campaignSavingsCurrentBalance").textContent = money(w.data?.balance);
   $("campaignBalanceAmount").textContent = money(w.data?.balance);
 
   if (!rows.length) { hist.textContent = "No campaign savings transactions yet."; return; }
@@ -1975,7 +1974,11 @@ function drawReceipt(x) {
     try { await navigator.share({ files: [file] }); }
     catch (err) { if (err.name !== "AbortError") alert("Could not share. Please download the receipt instead."); }
   };
-  $("receiptView").replaceChildren(img, a, send);
+  const del = document.createElement("button");
+  del.type = "button"; del.textContent = "🗑 Delete receipt";
+  del.style.cssText = "display:block;width:100%;background:#fee2e2;color:#991b1b;margin:6px 0 12px";
+  del.onclick = () => { $("receiptView").replaceChildren(); };
+  $("receiptView").replaceChildren(img, a, send, del);
   $("receiptView").scrollIntoView();
 }
 

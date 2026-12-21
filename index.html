@@ -495,6 +495,17 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
   <h3>Add Money</h3>
   <p>Choose your mobile money network to make a deposit.</p>
+  <div id="richdartBox" class="momo-account-card hidden">
+    <p><b>🔒 Pay securely online</b></p>
+    <p style="font-size:13px">Pay with MTN, Telecel or AirtelTigo on the secure RichDart page. A small payment fee is deducted from your deposit.</p>
+    <input type="number" id="rdAmount" placeholder="Amount in GH₵" min="1" step="0.01">
+    <button type="button" class="primary" id="rdPay" style="background:#d9ad45;color:#101d35;width:100%">Pay securely</button>
+    <p style="font-size:13px">After paying, enter the payment reference (it starts with RD-):</p>
+    <input type="text" id="rdRef" placeholder="RD-XXXXXXXX-XXXX" autocomplete="off">
+    <button type="button" class="primary" id="rdConfirm" style="width:100%">Confirm payment</button>
+    <p class="message" id="rdMsg" role="status"></p>
+  </div>
+  <div id="manualDeposit">
   <div class="momo-account-card">
     <p><b>MINISAVE MoMo Number</b></p>
     <div class="momo-copy-row"><strong>0539030828</strong><button type="button" class="copy-btn" onclick="copyMomoNumber('depositMessage')">Copy 📋</button></div>
@@ -511,6 +522,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     <button class="primary" type="submit" id="depositSubmitButton" style="background:#d9ad45;color:#101d35">Submit Deposit Request</button>
   </form>
   <p class="message" id="depositMessage" role="status"></p>
+  </div>
 </section>
 
 <!-- WITHDRAW -->
@@ -2015,11 +2027,12 @@ $("advertVideo").addEventListener("ended", () => { if (ads.length) showAd(adAt +
 /* ---------- Spin & Win + card switches ---------- */
 let spinCount = 0, spinPrizes = [], spinAngle = 0, spinBusy = false;
 async function loadFeatures() {
-  const f = { minibox: true, spin: false };
+  const f = { minibox: true, spin: false, manual_deposit: true };
   const { data, error } = await db.from("app_features").select("key,enabled");
   if (!error && data) data.forEach(r => { f[r.key] = r.enabled; });
   $("miniboxCard").classList.toggle("hidden", !f.minibox);
   $("spinCard").classList.toggle("hidden", !f.spin);
+  $("manualDeposit").classList.toggle("hidden", !f.manual_deposit);
   if (f.spin) loadSpinCount();
 }
 async function loadSpinCount() {
@@ -2082,6 +2095,45 @@ async function loadMeeting() {
   $("meetingJoin").href = data.link;
   $("meetingNote").textContent = data.note || "Tip: turn off your camera to save data.";
 }
+
+/* ---------- RichDart secure deposit ---------- */
+const RICHDART_PK = "pk_test_gh_57fc519999ce464988291ffc752ed92ed686aa599ee54ed587249e938b90aac8";  // paste your RichDart PUBLISHABLE key here (pk_test_gh_... now, pk_live_gh_... later)
+if (RICHDART_PK) $("richdartBox").classList.remove("hidden");
+function loadRichDart() {
+  return new Promise((ok, no) => {
+    if (window.RichDartCheckout) return ok();
+    const s = document.createElement("script");
+    s.src = "https://pay.richdart.com/v1/checkout.js"; s.onload = ok;
+    s.onerror = () => no(new Error("Could not load the payment page. Check your internet."));
+    document.head.appendChild(s);
+  });
+}
+$("rdPay").addEventListener("click", async () => {
+  const amt = Number($("rdAmount").value);
+  if (!(amt > 0)) return say("rdMsg", "Enter the amount first.");
+  try {
+    await loadRichDart();
+    RichDartCheckout.open({
+      key: RICHDART_PK, amount: Math.round(amt * 100), merchant: "MINISAVE", label: "Wallet deposit",
+      onSuccess: r => { if (r && r.reference) $("rdRef").value = r.reference; say("rdMsg", "Payment made. Enter the RD- reference below and tap Confirm payment."); },
+      onFailed: () => say("rdMsg", "The payment did not go through. Please try again."),
+      onClose: () => {}
+    });
+  } catch (e) { say("rdMsg", e.message); }
+});
+$("rdConfirm").addEventListener("click", async () => {
+  const reference = $("rdRef").value.trim();
+  if (!reference) return say("rdMsg", "Enter the payment reference first.");
+  say("rdMsg", "Checking your payment...");
+  $("rdConfirm").disabled = true;
+  try {
+    const { data, error } = await db.functions.invoke("richdart-verify", { body: { reference } });
+    if (error) { const r = error.context && await error.context.json().catch(() => null); throw new Error(r?.error || "Could not check the payment. Please try again."); }
+    $("rdRef").value = "";
+    say("rdMsg", "Payment confirmed. You paid " + money(data.paid) + ", the payment fee was " + money(data.fee) + ", so " + money(data.credited) + " will be added to your wallet once approved.");
+  } catch (e) { say("rdMsg", e.message); }
+  $("rdConfirm").disabled = false;
+});
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

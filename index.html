@@ -273,17 +273,18 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 #manualDeposit{display:none!important}
 #msCheckout{position:fixed;inset:0;z-index:100000;background:rgba(8,23,47,.75);display:flex;align-items:center;justify-content:center;padding:14px}
 .ms-card{background:#fff;color:#08172f;border-radius:22px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;padding:22px;text-align:center}
-.ms-amt{font-size:44px;font-weight:800;margin:6px 0 0}
+.ms-amt{font-size:38px;font-weight:800;margin:6px 0 0}
 .ms-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .ms-pills button{background:#f4f6fa;border:1px solid #e1e6ef;color:#08172f;padding:14px 4px}
 .ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981}
-.ms-num{background:#f4f6fa;border:1px solid #e1e6ef;border-radius:14px;padding:14px;font-size:26px;font-weight:800;letter-spacing:1px}
+.ms-num{background:#f4f6fa;border:1px solid #e1e6ef;border-radius:14px;padding:10px;font-size:22px;font-weight:800;letter-spacing:.5px}
 .ms-note{background:#fbf3e3;border:1px solid #efdca8;border-radius:12px;padding:12px;font-size:14px;text-align:left;margin:14px 0}
 .ms-head{display:flex;align-items:center;gap:10px;text-align:left}
 .ms-head b{flex:1;font-size:16px}
 .ms-head img{border-radius:9px;border:1px solid #e1e6ef}
 .ms-foot{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:#5b6577}
 .ms-power{margin-top:8px;font-size:12px;color:#8a94a6}
+#campaignContributionForm,#campaignContributionMessage{display:none}
 </style>
 </head>
 <body>
@@ -556,6 +557,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     <button class="primary" type="submit" style="background:#d9ad45;color:#101d35">Request Withdrawal</button>
   </form>
   <p class="message" id="withdrawMessage" role="status"></p>
+  <div id="withdrawDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center"></div>
 </section>
 
 <!-- GOALS -->
@@ -587,6 +589,19 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <div id="campaignContribution" class="hidden">
     <h3>🎁 Support this Campaign</h3>
     <p>Make your contribution and be part of the campaign.</p>
+    <div id="cmBox" class="momo-account-card">
+      <p><b>🔒 Save small, securely</b></p>
+      <p style="font-size:13px">Contribute through the MINISAVE susu number. Every contribution is recorded and approved before it counts.</p>
+      <input type="number" id="cmAmount" placeholder="Amount in GH₵" min="1" step="0.01">
+      <button type="button" class="primary" id="cmPay" style="background:#d9ad45;color:#101d35;width:100%">Pay securely</button>
+      <p style="font-size:13px">After paying, confirm your payment so we can match it:</p>
+      <input type="text" id="cmRef" readonly placeholder="Your MINISAVE reference (MS-…)">
+      <input type="tel" id="cmMomo" placeholder="MoMo number you paid from">
+      <input type="text" id="cmTxn" placeholder="MoMo transaction ID or reference" autocomplete="off">
+      <button type="button" class="primary" id="cmConfirm" style="width:100%">Confirm payment</button>
+      <p class="message" id="cmMsg" role="status"></p>
+      <div id="cmDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center"></div>
+    </div>
     <form id="campaignContributionForm">
       <label for="campaignAmount">Contribution Amount (GH₵)</label>
       <input type="number" id="campaignAmount" min="1" step="0.01" placeholder="Enter amount" required>
@@ -694,7 +709,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     <div style="text-align:left;font-size:14px;margin-bottom:6px">Pay to the MINISAVE susu number</div>
     <div class="ms-num">0539030828</div>
     <div style="font-size:13px;color:#5b6577;margin:6px 0 10px">Gladys Nyarkoh</div>
-    <button type="button" id="msCopy" style="background:#eef1f6;color:#08172f;padding:9px 16px">Copy number 📋</button>
+    <button type="button" id="msCopy" style="background:#eef1f6;color:#08172f;padding:6px 12px;font-size:13px">Copy number 📋</button>
     <div class="ms-note">Save small, securely, on the MINISAVE susu number. Every deposit is recorded and receipted. After you pay, come back and confirm your payment.</div>
     <button type="button" id="msPayBtn" style="background:#2e9a6a;color:#fff;width:100%;padding:17px;font-size:17px">Pay GHS 0.00</button>
     <button type="button" id="msPaid" style="width:100%;background:#eef1f6;color:#08172f;margin-top:10px">I have paid, continue</button>
@@ -1649,10 +1664,12 @@ $("withdrawForm").addEventListener("submit", async e => {
     if (amount > bal) return say("withdrawMessage", "Insufficient wallet balance. Available balance: " + money(bal));
     if (!confirm("A 1% platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say("withdrawMessage", ""); return; }
 
-    const { error } = await db.from("withdrawals").insert({ user_id: user.id, amount, momo_number: momo, status: "pending" });
-    if (error) return say("withdrawMessage", "Withdrawal request failed: " + error.message);
+    const wref = msCode();
+    const { error } = await db.from("withdrawals").insert({ user_id: user.id, amount, momo_number: momo, status: "pending", ms_reference: wref });
+    if (error) return say("withdrawMessage", /ms_reference/.test(error.message) ? "Setup needed: the admin must run the reference update first." : "Withdrawal request failed: " + error.message);
     e.target.reset();
-    say("withdrawMessage", "Withdrawal request submitted. After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
+    say("withdrawMessage", "");
+    msGreen($("withdrawDone"), "✅ Withdrawal request submitted", "Reference: " + wref + " · " + money(amount), "After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
   } catch (err) {
     console.error(err);
     say("withdrawMessage", "Could not verify your existing requests. Please try again.");
@@ -2148,21 +2165,32 @@ async function loadMeeting() {
 let msNet = "MTN MoMo";
 const msCode = () => "MS-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 const msGHS = n => "GHS " + Number(n).toFixed(2);
-$("msPay").addEventListener("click", () => {
-  const amt = Number($("msAmount").value);
-  if (!(amt >= 1)) return say("msMsg", "Enter an amount of at least GH₵ 1 first.");
-  say("msMsg", ""); $("msDone").classList.add("hidden");
-  if (!$("msRef").value) $("msRef").value = msCode();
-  $("msAmtBig").textContent = money(amt);
+let msCtx = "ms";
+function msOpen(p) {
+  msCtx = p;
+  const amt = Number($(p + "Amount").value);
+  if (!(amt >= 1)) return say(p + "Msg", "Enter an amount of at least GH₵ 1 first.");
+  say(p + "Msg", ""); $(p + "Done").classList.add("hidden");
+  if (!$(p + "Ref").value) $(p + "Ref").value = msCode();
+  $("msAmtBig").textContent = "GH¢" + amt.toFixed(2);
   $("msPayBtn").textContent = "Pay " + msGHS(amt);
   $("msCheckout").classList.remove("hidden");
-});
+}
+function msGreen(box, title, line, note) {
+  box.replaceChildren();
+  const t = document.createElement("div"), l = document.createElement("div"), n = document.createElement("div");
+  t.textContent = title; t.style.cssText = "font-size:22px;font-weight:800";
+  l.textContent = line; l.style.margin = "8px 0 2px";
+  n.textContent = note; n.style.fontSize = "13px";
+  box.append(t, l, n); box.classList.remove("hidden");
+}
+$("msPay").addEventListener("click", () => msOpen("ms"));
 document.querySelectorAll("#msPills button").forEach(b => b.addEventListener("click", () => {
   msNet = b.dataset.net;
   document.querySelectorAll("#msPills button").forEach(x => x.classList.toggle("on", x === b));
 }));
 $("msClose").addEventListener("click", () => $("msCheckout").classList.add("hidden"));
-$("msPaid").addEventListener("click", () => { $("msCheckout").classList.add("hidden"); $("msMomo").focus(); });
+$("msPaid").addEventListener("click", () => { $("msCheckout").classList.add("hidden"); $(msCtx + "Momo").focus(); });
 $("msCopy").addEventListener("click", () => navigator.clipboard.writeText(MOMO).then(() => { $("msCopy").textContent = "Copied ✓"; setTimeout(() => { $("msCopy").textContent = "Copy number 📋"; }, 2000); }).catch(() => alert("Please copy the number manually: " + MOMO)));
 $("msPayBtn").addEventListener("click", () => {
   const code = NETWORKS[msNet].ussd;
@@ -2201,6 +2229,29 @@ $("msConfirm").addEventListener("click", async () => {
 const hiddenReceipts = () => { try { return new Set(JSON.parse(localStorage.getItem("hiddenReceipts") || "[]")); } catch (e) { return new Set(); } };
 const hideReceipt = key => { const h = hiddenReceipts(); h.add(key); try { localStorage.setItem("hiddenReceipts", JSON.stringify([...h])); } catch (e) {} };
 $("restoreReceipts").addEventListener("click", e => { e.preventDefault(); try { localStorage.removeItem("hiddenReceipts"); } catch (x) {} openReceipts(); });
+
+$("cmPay").addEventListener("click", () => msOpen("cm"));
+$("cmConfirm").addEventListener("click", async () => {
+  const amt = Number($("cmAmount").value), ref = $("cmRef").value, momo = $("cmMomo").value.trim(), txn = $("cmTxn").value.trim();
+  if (!(amt >= 1) || !ref) return say("cmMsg", "Tap Pay securely first to start your contribution.");
+  if (momo.replace(/\D/g, "").length < 9) return say("cmMsg", "Enter the MoMo number you paid from.");
+  if (txn.length < 6) return say("cmMsg", "Enter the transaction ID from your MoMo payment message.");
+  if (!currentCampaign) return say("cmMsg", "No active campaign found.");
+  $("cmConfirm").disabled = true; say("cmMsg", "Checking your account...");
+  try {
+    const { data: { user } } = await db.auth.getUser();
+    if (!user) throw new Error("Please sign in again.");
+    const { data: part, error: pe } = await db.from("campaign_participants").select("id, campaign_id").eq("campaign_id", currentCampaign.id).eq("user_id", user.id).maybeSingle();
+    if (pe) throw pe;
+    if (!part) throw new Error("You are not registered for this campaign.");
+    const { error } = await db.from("campaign_deposit_requests").insert({ user_id: user.id, campaign_id: part.campaign_id, campaign_name: currentCampaign.title, amount: amt, payment_network: msNet, momo_number: momo, transaction_reference: txn, status: "pending", ms_reference: ref });
+    if (error) throw new Error(/ms_reference/.test(error.message) ? "Setup needed: the admin must run the deposit update first." : error.message);
+    say("cmMsg", "");
+    msGreen($("cmDone"), "✅ Contribution submitted", "Reference: " + ref + " · " + money(amt), "Waiting for approval. It counts in the campaign once MINISAVE confirms your payment.");
+    ["cmAmount", "cmRef", "cmMomo", "cmTxn"].forEach(i => { $(i).value = ""; });
+  } catch (e) { say("cmMsg", e.message); }
+  $("cmConfirm").disabled = false;
+});
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

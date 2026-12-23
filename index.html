@@ -365,6 +365,11 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 </header>
 
 <main>
+  <div id="pushBanner" class="hidden" style="background:#fff;border-radius:11px;padding:7px 9px;margin-bottom:10px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 10px #10274712">
+    <div style="flex:1;font-size:12px;line-height:1.3">🔔 Get alerts when your deposits and withdrawals are approved.</div>
+    <button type="button" class="primary" id="pushBannerOn" style="padding:6px 11px;font-size:12px;border-radius:9px">Turn on</button>
+    <button type="button" id="pushBannerX" style="background:#eef1f6;color:#08172f;padding:6px 9px;font-size:12px;border-radius:9px" aria-label="Dismiss">✕</button>
+  </div>
   <div class="savings-banner">
     <div><h3>Every coin counts!</h3><p>Start small today. Build a better tomorrow.</p></div>
     <img src="https://cdn-icons-png.flaticon.com/512/3135/3135706.png" alt="Hand holding a coin">
@@ -710,7 +715,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     <div style="color:#8a94a6">GHS</div>
     <div style="text-align:left;margin-top:16px">
       <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="radio" checked disabled style="width:auto;margin:0"> Mobile Money</label>
-      <label style="display:flex;gap:10px;align-items:center;margin:8px 0;opacity:.5"><input type="radio" disabled style="width:auto;margin:0"> Card payments via Paystack <small>(coming soon)</small></label>
+      <label style="display:flex;gap:10px;align-items:center;margin:8px 0;opacity:.5"><input type="radio" disabled style="width:auto;margin:0"> Pay via Paystack <small>(coming soon)</small></label>
     </div>
     <div class="ms-pills" id="msPills"><button type="button" data-net="MTN MoMo" class="on">MTN</button><button type="button" data-net="Telecel Cash">Telecel</button><button type="button" data-net="AT Money">AirtelTigo</button></div>
     <div style="text-align:left;font-size:14px;margin-bottom:6px">Pay to the MINISAVE susu number</div>
@@ -789,7 +794,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <h3>8. No Financial or Investment Guarantee</h3>
   <p>MINISAVE does not promise investment returns, profits or interest through the savings-planning features. Nothing on this website should be treated as financial, investment or legal advice.</p>
   <h3>9. Regulatory Status</h3>
-  <p>These terms do not represent that MINISAVE is a licensed bank, deposit-taking institution or regulated financial service provider. Any real-money financial service must only be offered where all required authorisations and legal requirements have been satisfied.</p>
+  <p>These terms do not represent that MINISAVE is a licensed bank, deposit-taking institution or regulated financial service provider.</p>
   <h3>10. Limitation</h3>
   <p>To the extent permitted by applicable law, MINISAVE is not responsible for losses caused by events beyond its reasonable control, unauthorised access resulting from a user's failure to protect their credentials, or interruptions in third-party services. Nothing in these terms removes rights that cannot legally be excluded.</p>
   <h3>11. Changes to These Terms</h3>
@@ -993,7 +998,7 @@ async function enableCustomerPush() {
   }
 }
 
-$("enablePushNotifications").addEventListener("click", enableCustomerPush);
+$("enablePushNotifications").addEventListener("click", async () => { await enableCustomerPush(); await syncPush(); });
 
 /* ---------- auth ---------- */
 const authArea = $("authArea"), appArea = $("appArea"), authMessage = $("authMessage");
@@ -1194,6 +1199,8 @@ async function loadMyMinisaveAccount() {
     loadFeeRate()
   ]);
   loadPopup();
+  syncPush();
+  showPushBanner();
 }
 
 /* ---------- keep balances fresh ---------- */
@@ -2314,6 +2321,33 @@ async function loadPopup() {
 }
 $("popX").addEventListener("click", () => closePopup(true));
 $("popupModal").addEventListener("click", e => { if (e.target === $("popupModal")) closePopup(true); });
+
+/* ---------- keep push registrations fresh ---------- */
+async function syncPush() {
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+    const reg = await navigator.serviceWorker.ready;
+    const { data: key } = await db.rpc("get_push_public_key");
+    if (!key) return;
+    const want = pushBase64ToBytes(key.trim());
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      const have = new Uint8Array(sub.options.applicationServerKey);
+      if (have.length !== want.length || !have.every((v, i) => v === want[i])) { await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+    const j = sub.toJSON();
+    if (!j.endpoint || !j.keys) return;
+    await db.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
+  } catch (e) { console.error("push sync", e); }
+}
+function showPushBanner() {
+  const ok = "Notification" in window && "PushManager" in window && Notification.permission === "default";
+  $("pushBanner").classList.toggle("hidden", !ok);
+}
+$("pushBannerOn").addEventListener("click", async () => { await enableCustomerPush(); await syncPush(); showPushBanner(); });
+$("pushBannerX").addEventListener("click", () => $("pushBanner").classList.add("hidden"));  // comes back at the next sign-in
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

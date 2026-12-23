@@ -549,7 +549,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
   <h3>Request Withdrawal</h3>
   <p>Submit a withdrawal request. It will remain pending until reviewed.</p>
-  <p style="color:#ffd36a;font-weight:bold">A 1% platform fee is deducted from every withdrawal.</p>
+  <p id="feeNoteTop" style="color:#ffd36a;font-weight:bold">A platform fee is deducted from every withdrawal.</p>
   <form id="withdrawForm">
     <input type="number" id="withdrawAmount" placeholder="Amount in GH₵" min="1" step="0.01" required>
     <div id="withdrawFeeNote" class="fee-box"></div>
@@ -703,7 +703,10 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     <div style="color:#8a94a6">GHS</div>
     <div style="text-align:left;margin-top:16px">
       <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="radio" checked disabled style="width:auto;margin:0"> Mobile Money</label>
-      <label style="display:flex;gap:10px;align-items:center;margin:8px 0;opacity:.5"><input type="radio" disabled style="width:auto;margin:0"> Card <small>(coming soon)</small></label>
+      <div aria-label="Paystack coming soon" style="display:flex;align-items:center;gap:9px;margin:10px 0 10px 27px;opacity:.65">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/1/1f/Paystack.png" alt="Paystack" style="width:92px;height:34px;object-fit:contain;display:block">
+        <small style="font-size:13px;color:#5b6577">(coming soon)</small>
+      </div>
     </div>
     <div class="ms-pills" id="msPills"><button type="button" data-net="MTN MoMo" class="on">MTN</button><button type="button" data-net="Telecel Cash">Telecel</button><button type="button" data-net="AT Money">AirtelTigo</button></div>
     <div style="text-align:left;font-size:14px;margin-bottom:6px">Pay to the MINISAVE susu number</div>
@@ -1173,7 +1176,8 @@ async function loadMyMinisaveAccount() {
     loadMiniboxCount(),
     loadAdvert(),
     loadFeatures(),
-    loadMeeting()
+    loadMeeting(),
+    loadFeeRate()
   ]);
 }
 
@@ -1190,6 +1194,7 @@ async function refreshBalances() {
   loadMiniboxCount();
   loadFeatures();
   loadMeeting();
+  loadFeeRate();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
@@ -1233,7 +1238,7 @@ async function loadCampaignSavingsDetails() {
       .forEach(x => rows.push({ type: "withdrawal", amount: x.amount, gross: Number(x.amount), fee: x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount), feeKind: "withdrawal", balance_after: null, description: "Approved campaign withdrawal · " + (x.withdrawal_network || ""), campaign_name: x.campaign_name, created_at: x.created_at }));
   }
   wreqs.filter(x => status(x) === "pending")
-    .forEach(x => rows.push({ type: "pendingw", amount: x.amount, balance_after: null, description: "Awaiting approval · 1% platform fee " + money(feeOf(x.amount)) + " · you will receive " + money(Number(x.amount) - feeOf(x.amount)), campaign_name: x.campaign_name, created_at: x.created_at }));
+    .forEach(x => rows.push({ type: "pendingw", amount: x.amount, balance_after: null, description: "Awaiting approval · " + feeLabel() + " platform fee " + money(feeOf(x.amount)) + " · you will receive " + money(Number(x.amount) - feeOf(x.amount)), campaign_name: x.campaign_name, created_at: x.created_at }));
   reqs.filter(x => status(x) === "rejected")
     .forEach(x => rows.push({ type: "rejected", amount: x.amount, balance_after: null, description: "Deposit request rejected", campaign_name: x.campaign_name, created_at: x.created_at }));
   wreqs.filter(x => status(x) === "rejected")
@@ -1265,7 +1270,7 @@ async function loadCampaignSavingsDetails() {
       </div>
       <div style="font-size:14px;margin-top:10px;font-weight:600">${esc((r.type === "deposit" ? stripDepositFee(r.description) : r.description) || r.campaign_name || "Campaign savings transaction")}</div>
       ${r.campaign_name && r.description ? `<div style="font-size:12px;color:#718096;margin-top:4px">${esc(r.campaign_name)}</div>` : ""}
-      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − 1% platform fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
+      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − " + feeLabel() + " platform fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
       ${r.balance_after != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">Balance after: <b>${money(r.balance_after)}</b></div>` : ""}
       <div style="font-size:12px;color:#718096;margin-top:6px">${when}</div>
     </div>`;
@@ -1458,7 +1463,7 @@ async function loadChristmasCampaign(userId, profile) {
       <p style="font-size:12px;margin-top:14px">
         Only approved deposits requested after you join and within the campaign dates count.
         Campaign contributions use the full approved deposit amount.
-        The 1% platform fee applies only when you withdraw.
+        The ${feeLabel()} platform fee applies only when you withdraw.
       </p>
 
       <p style="font-size:12px">
@@ -1518,14 +1523,25 @@ async function loadChristmasCampaign(userId, profile) {
       }
 
 /* ---------- 1% platform fee on withdrawals ---------- */
-const feeOf = a => Math.round(Number(a || 0) * 0.01 * 100) / 100;
+let feeRate = 0.01;
+const pct = n => Number(n).toFixed(2).replace(/\.?0+$/, "");
+const feeLabel = () => pct(feeRate * 100) + "%";
+const feeOf = a => Math.round(Number(a || 0) * feeRate * 100) / 100;
+async function loadFeeRate() {
+  const { data, error } = await db.rpc("get_withdrawal_fee_percent");
+  if (error || data == null) return;
+  feeRate = Number(data) / 100;
+  $("feeNoteTop").textContent = "A " + feeLabel() + " platform fee is deducted from every withdrawal.";
+  renderFeeBox($("withdrawFeeNote"), $("withdrawAmount").value);
+  renderFeeBox($("campaignWithdrawFeeNote"), $("campaignWithdrawAmount").value);
+}
 
 function renderFeeBox(el, raw) {
   const a = Number(raw);
-  if (!(a > 0)) { el.textContent = "A 1% platform fee is deducted from every withdrawal. You will receive 99% of the amount you request."; return; }
+  if (!(a > 0)) { el.textContent = "A " + feeLabel() + " platform fee is deducted from every withdrawal. You will receive " + pct(100 - feeRate * 100) + "% of the amount you request."; return; }
   const f = feeOf(a);
   el.innerHTML = '<div class="fee-row"><span>Withdrawal amount</span><b>' + money(a) + '</b></div>' +
-                 '<div class="fee-row"><span>1% platform fee</span><b>− ' + money(f) + '</b></div>' +
+                 '<div class="fee-row"><span>' + feeLabel() + ' platform fee</span><b>− ' + money(f) + '</b></div>' +
                  '<div class="fee-row total"><span>You will receive</span><b>' + money(a - f) + '</b></div>';
 }
 $("campaignWithdrawAmount").addEventListener("input", e => renderFeeBox($("campaignWithdrawFeeNote"), e.target.value));
@@ -1662,14 +1678,14 @@ $("withdrawForm").addEventListener("submit", async e => {
     if (we) return say("withdrawMessage", "Could not verify your wallet balance. Please try again.");
     const bal = Number(wallet?.balance || 0);
     if (amount > bal) return say("withdrawMessage", "Insufficient wallet balance. Available balance: " + money(bal));
-    if (!confirm("A 1% platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say("withdrawMessage", ""); return; }
+    if (!confirm("A " + feeLabel() + " platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say("withdrawMessage", ""); return; }
 
     const wref = msCode();
     const { error } = await db.from("withdrawals").insert({ user_id: user.id, amount, momo_number: momo, status: "pending", ms_reference: wref });
     if (error) return say("withdrawMessage", /ms_reference/.test(error.message) ? "Setup needed: the admin must run the reference update first." : "Withdrawal request failed: " + error.message);
     e.target.reset();
     say("withdrawMessage", "");
-    msGreen($("withdrawDone"), "✅ Withdrawal request submitted", "Reference: " + wref + " · " + money(amount), "After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
+    msGreen($("withdrawDone"), "✅ Withdrawal request submitted", "Reference: " + wref + " · " + money(amount), "After the " + feeLabel() + " platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
   } catch (err) {
     console.error(err);
     say("withdrawMessage", "Could not verify your existing requests. Please try again.");
@@ -1720,14 +1736,14 @@ $("campaignWithdrawalForm").addEventListener("submit", async e => {
     if (we) throw we;
     const bal = Number(w?.balance || 0);
     if (amount > bal) return say(msg, "Insufficient campaign balance. Available: " + money(bal));
-    if (!confirm("A 1% platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say(msg, ""); return; }
+    if (!confirm("A " + feeLabel() + " platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say(msg, ""); return; }
     const { error } = await db.from("campaign_withdrawal_requests").insert({
       user_id: user.id, campaign_name: currentCampaign?.title || "Campaign", amount,
       withdrawal_network: network, withdrawal_number: num, status: "pending"
     });
     if (error) throw error;
     e.target.reset();
-    say(msg, "Withdrawal request submitted. After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
+    say(msg, "Withdrawal request submitted. After the " + feeLabel() + " platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
   } catch (err) {
     console.error(err);
     say(msg, "Unable to submit request: " + err.message);
@@ -2018,7 +2034,7 @@ async function openReceipts() {
 function drawReceipt(x) {
   const out = /Withdrawal/.test(x.kind), num = String(x.momo_number || x.withdrawal_number || "");
   const lines = [["Name", $("customerName").textContent], ["Type", x.kind], ["Amount", money(x.amount)]];
-  if (out) { const f = x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount); lines.push(["1% fee", money(f)], ["You receive", money(x.amount - f)]); }
+  if (out) { const f = x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount); lines.push([feeLabel() + " fee", money(f)], ["You receive", money(x.amount - f)]); }
   lines.push(["MoMo", num ? "***" + num.slice(-4) : "-"], ["Requested", new Date(x.created_at).toLocaleString("en-GB")], ["Status", "APPROVED"], ["Receipt no.", String(x.id).slice(0, 8).toUpperCase()]);
   const c = document.createElement("canvas"); c.width = 700; c.height = 220 + lines.length * 60;
   const g = c.getContext("2d");

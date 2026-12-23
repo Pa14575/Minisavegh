@@ -270,28 +270,6 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 .mb-four .card .icon{font-size:20px;line-height:1}
 .mb-four .card h3{font-size:13px;margin:6px 0 2px}
 .mb-four .card p{font-size:10.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#manualDeposit{display:none!important}
-#msCheckout{position:fixed;inset:0;z-index:100000;background:rgba(8,23,47,.75);display:flex;align-items:center;justify-content:center;padding:14px}
-.ms-card{background:#fff;color:#08172f;border-radius:22px;width:100%;max-width:420px;max-height:92vh;overflow-y:auto;padding:22px;text-align:center}
-.ms-amt{font-size:38px;font-weight:800;margin:6px 0 0}
-.ms-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
-.ms-pills button{background:#f4f6fa;border:1px solid #e1e6ef;color:#08172f;padding:14px 4px}
-.ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981}
-.ms-num{background:#f4f6fa;border:1px solid #e1e6ef;border-radius:14px;padding:10px;font-size:22px;font-weight:800;letter-spacing:.5px}
-.ms-note{background:#fbf3e3;border:1px solid #efdca8;border-radius:12px;padding:12px;font-size:14px;text-align:left;margin:14px 0}
-.ms-head{display:flex;align-items:center;gap:10px;text-align:left}
-.ms-head b{flex:1;font-size:16px}
-.ms-head img{border-radius:9px;border:1px solid #e1e6ef}
-.ms-foot{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:#5b6577}
-.ms-power{margin-top:8px;font-size:12px;color:#8a94a6}
-#campaignContributionForm,#campaignContributionMessage{display:none}
-#popupModal{position:fixed;inset:0;z-index:100001;background:rgba(8,23,47,.7);display:flex;align-items:center;justify-content:center;padding:18px}
-.pop-card{background:#fff;color:#08172f;border-radius:20px;width:100%;max-width:400px;max-height:85vh;overflow-y:auto;padding:22px;position:relative}
-.pop-x{position:absolute;right:12px;top:12px;background:#eef1f6;color:#08172f;width:36px;height:36px;border-radius:50%;padding:0;font-size:18px}
-.pop-card h3{margin:6px 40px 10px 0;font-size:19px}
-#popBody{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px;color:#2d3748}
-#popActions{display:grid;gap:8px;margin-top:16px}
-#popActions .accept{background:#16a34a;color:#fff}
 </style>
 </head>
 <body>
@@ -499,8 +477,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 <section id="receiptSection" class="page hidden">
 <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
 <h3>🧾 Receipts</h3><p>Receipts appear after your request is approved.</p>
-<div id="receiptView"></div><div id="receiptList"></div>
-<p style="text-align:center"><a href="#" id="restoreReceipts" style="color:#ffd36a;font-size:13px">Show deleted receipts</a></p></section>
+<div id="receiptView"></div><div id="receiptList"></div></section>
 
 <!-- SPIN & WIN -->
 <section id="spinSection" class="page hidden">
@@ -518,18 +495,15 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
   <h3>Add Money</h3>
   <p>Choose your mobile money network to make a deposit.</p>
-  <div id="msBox" class="momo-account-card">
-    <p><b>🔒 Save small, securely</b></p>
-    <p style="font-size:13px">Deposit to the MINISAVE susu number. Every deposit is recorded and approved before it reaches your wallet.</p>
-    <input type="number" id="msAmount" placeholder="Amount in GH₵" min="1" step="0.01">
-    <button type="button" class="primary" id="msPay" style="background:#d9ad45;color:#101d35;width:100%">Pay securely</button>
-    <p style="font-size:13px">After paying, confirm your payment so we can match it:</p>
-    <input type="text" id="msRef" readonly placeholder="Your MINISAVE reference (MS-…)">
-    <input type="tel" id="msMomo" placeholder="MoMo number you paid from">
-    <input type="text" id="msTxn" placeholder="MoMo transaction ID or reference" autocomplete="off">
-    <button type="button" class="primary" id="msConfirm" style="width:100%">Confirm payment</button>
-    <p class="message" id="msMsg" role="status"></p>
-    <div id="msDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center"></div>
+  <div id="richdartBox" class="momo-account-card hidden">
+    <p><b>🔒 Pay securely online</b></p>
+    <p style="font-size:13px">Pay with MTN, Telecel or AirtelTigo on the secure RichDart page. A small payment fee is deducted from your deposit.</p>
+    <input type="number" id="rdAmount" placeholder="Amount in GH₵" min="1" step="0.01">
+    <button type="button" class="primary" id="rdPay" style="background:#d9ad45;color:#101d35;width:100%">Pay securely</button>
+    <p style="font-size:13px">After paying, enter the payment reference (it starts with RD-):</p>
+    <input type="text" id="rdRef" placeholder="RD-XXXXXXXX-XXXX" autocomplete="off">
+    <button type="button" class="primary" id="rdConfirm" style="width:100%">Confirm payment</button>
+    <p class="message" id="rdMsg" role="status"></p>
   </div>
   <div id="manualDeposit">
   <div class="momo-account-card">
@@ -556,7 +530,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
   <h3>Request Withdrawal</h3>
   <p>Submit a withdrawal request. It will remain pending until reviewed.</p>
-  <p id="feeNoteTop" style="color:#ffd36a;font-weight:bold">A platform fee is deducted from every withdrawal.</p>
+  <p style="color:#ffd36a;font-weight:bold">A 1% platform fee is deducted from every withdrawal.</p>
   <form id="withdrawForm">
     <input type="number" id="withdrawAmount" placeholder="Amount in GH₵" min="1" step="0.01" required>
     <div id="withdrawFeeNote" class="fee-box"></div>
@@ -564,7 +538,6 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     <button class="primary" type="submit" style="background:#d9ad45;color:#101d35">Request Withdrawal</button>
   </form>
   <p class="message" id="withdrawMessage" role="status"></p>
-  <div id="withdrawDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center"></div>
 </section>
 
 <!-- GOALS -->
@@ -596,19 +569,6 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
   <div id="campaignContribution" class="hidden">
     <h3>🎁 Support this Campaign</h3>
     <p>Make your contribution and be part of the campaign.</p>
-    <div id="cmBox" class="momo-account-card">
-      <p><b>🔒 Save small, securely</b></p>
-      <p style="font-size:13px">Contribute through the MINISAVE susu number. Every contribution is recorded and approved before it counts.</p>
-      <input type="number" id="cmAmount" placeholder="Amount in GH₵" min="1" step="0.01">
-      <button type="button" class="primary" id="cmPay" style="background:#d9ad45;color:#101d35;width:100%">Pay securely</button>
-      <p style="font-size:13px">After paying, confirm your payment so we can match it:</p>
-      <input type="text" id="cmRef" readonly placeholder="Your MINISAVE reference (MS-…)">
-      <input type="tel" id="cmMomo" placeholder="MoMo number you paid from">
-      <input type="text" id="cmTxn" placeholder="MoMo transaction ID or reference" autocomplete="off">
-      <button type="button" class="primary" id="cmConfirm" style="width:100%">Confirm payment</button>
-      <p class="message" id="cmMsg" role="status"></p>
-      <div id="cmDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center"></div>
-    </div>
     <form id="campaignContributionForm">
       <label for="campaignAmount">Contribution Amount (GH₵)</label>
       <input type="number" id="campaignAmount" min="1" step="0.01" placeholder="Enter amount" required>
@@ -696,42 +656,15 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
     </div>
     <h3>How to Pay</h3>
     <div id="paySteps"></div>
+    <div style="display:flex;align-items:center;gap:12px;padding:13px;margin:15px 0;border:1px solid #e5e7eb;border-radius:12px;background:#fff;opacity:.85;">
+      <img src="https://assets.paystack.com/assets/img/logo/paystack-logo.png"
+           alt="Paystack" style="width:100px;height:auto;object-fit:contain;">
+      <span style="font-weight:700;color:#101d35;">Card payments via Paystack <small style="display:block;font-weight:400;">(Coming Soon)</small></span>
+    </div>
+
     <div class="payment-warning">Please verify the recipient name and amount before confirming your payment.</div>
     <button type="button" id="payProceed">PROCEED TO PAYMENT →</button>
     <button type="button" id="payBack">Go Back</button>
-  </div>
-</div>
-
-<!-- MINISAVE CHECKOUT -->
-<div id="msCheckout" class="hidden">
-  <div class="ms-card">
-    <div class="ms-head"><img src="/icon-192.png" alt="" width="36" height="36"><b>Payment to MINISAVE</b><button type="button" id="msClose" style="background:#eef1f6;color:#08172f;padding:8px 12px" aria-label="Close">✕</button></div>
-    <div class="ms-amt" id="msAmtBig">GH₵ 0.00</div>
-    <div style="color:#8a94a6">GHS</div>
-    <div style="text-align:left;margin-top:16px">
-      <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="radio" checked disabled style="width:auto;margin:0"> Mobile Money</label>
-      <label style="display:flex;gap:10px;align-items:center;margin:8px 0;opacity:.5"><input type="radio" disabled style="width:auto;margin:0"> Card payments via Paystack <small>(coming soon)</small></label>
-    </div>
-    <div class="ms-pills" id="msPills"><button type="button" data-net="MTN MoMo" class="on">MTN</button><button type="button" data-net="Telecel Cash">Telecel</button><button type="button" data-net="AT Money">AirtelTigo</button></div>
-    <div style="text-align:left;font-size:14px;margin-bottom:6px">Pay to the MINISAVE susu number</div>
-    <div class="ms-num">0539030828</div>
-    <div style="font-size:13px;color:#5b6577;margin:6px 0 10px">Gladys Nyarkoh</div>
-    <button type="button" id="msCopy" style="background:#eef1f6;color:#08172f;padding:6px 12px;font-size:13px">Copy number 📋</button>
-    <div class="ms-note">Save small, securely, on the MINISAVE susu number. Every deposit is recorded and receipted. After you pay, come back and confirm your payment.</div>
-    <button type="button" id="msPayBtn" style="background:#2e9a6a;color:#fff;width:100%;padding:17px;font-size:17px">Pay GHS 0.00</button>
-    <button type="button" id="msPaid" style="width:100%;background:#eef1f6;color:#08172f;margin-top:10px">I have paid, continue</button>
-    <div class="ms-foot"><span>📱 Mobile Money</span><span>🧾 Recorded &amp; receipted</span></div>
-    <div class="ms-power">Powered by <b>MINISAVE</b></div>
-  </div>
-</div>
-
-<!-- WELCOME POPUP -->
-<div id="popupModal" class="hidden">
-  <div class="pop-card">
-    <button type="button" class="pop-x" id="popX" aria-label="Close">✕</button>
-    <h3 id="popTitle"></h3>
-    <div id="popBody"></div>
-    <div id="popActions"></div>
   </div>
 </div>
 
@@ -1190,10 +1123,8 @@ async function loadMyMinisaveAccount() {
     loadMiniboxCount(),
     loadAdvert(),
     loadFeatures(),
-    loadMeeting(),
-    loadFeeRate()
+    loadMeeting()
   ]);
-  loadPopup();
 }
 
 /* ---------- keep balances fresh ---------- */
@@ -1209,7 +1140,6 @@ async function refreshBalances() {
   loadMiniboxCount();
   loadFeatures();
   loadMeeting();
-  loadFeeRate();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
@@ -1253,7 +1183,7 @@ async function loadCampaignSavingsDetails() {
       .forEach(x => rows.push({ type: "withdrawal", amount: x.amount, gross: Number(x.amount), fee: x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount), feeKind: "withdrawal", balance_after: null, description: "Approved campaign withdrawal · " + (x.withdrawal_network || ""), campaign_name: x.campaign_name, created_at: x.created_at }));
   }
   wreqs.filter(x => status(x) === "pending")
-    .forEach(x => rows.push({ type: "pendingw", amount: x.amount, balance_after: null, description: "Awaiting approval · " + feeLabel() + " platform fee " + money(feeOf(x.amount)) + " · you will receive " + money(Number(x.amount) - feeOf(x.amount)), campaign_name: x.campaign_name, created_at: x.created_at }));
+    .forEach(x => rows.push({ type: "pendingw", amount: x.amount, balance_after: null, description: "Awaiting approval · 1% platform fee " + money(feeOf(x.amount)) + " · you will receive " + money(Number(x.amount) - feeOf(x.amount)), campaign_name: x.campaign_name, created_at: x.created_at }));
   reqs.filter(x => status(x) === "rejected")
     .forEach(x => rows.push({ type: "rejected", amount: x.amount, balance_after: null, description: "Deposit request rejected", campaign_name: x.campaign_name, created_at: x.created_at }));
   wreqs.filter(x => status(x) === "rejected")
@@ -1285,7 +1215,7 @@ async function loadCampaignSavingsDetails() {
       </div>
       <div style="font-size:14px;margin-top:10px;font-weight:600">${esc((r.type === "deposit" ? stripDepositFee(r.description) : r.description) || r.campaign_name || "Campaign savings transaction")}</div>
       ${r.campaign_name && r.description ? `<div style="font-size:12px;color:#718096;margin-top:4px">${esc(r.campaign_name)}</div>` : ""}
-      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − " + feeLabel() + " platform fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
+      ${r.fee != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">${r.feeKind === "withdrawal" ? "Requested " + money(r.gross) + " − 1% platform fee " + money(r.fee) + " = received " + money(r.gross - r.fee) : "Paid " + money(r.gross) + " − 1% service fee " + money(r.fee)}</div>` : ""}
       ${r.balance_after != null ? `<div style="font-size:12px;color:#4a5568;margin-top:8px">Balance after: <b>${money(r.balance_after)}</b></div>` : ""}
       <div style="font-size:12px;color:#718096;margin-top:6px">${when}</div>
     </div>`;
@@ -1478,7 +1408,7 @@ async function loadChristmasCampaign(userId, profile) {
       <p style="font-size:12px;margin-top:14px">
         Only approved deposits requested after you join and within the campaign dates count.
         Campaign contributions use the full approved deposit amount.
-        The ${feeLabel()} platform fee applies only when you withdraw.
+        The 1% platform fee applies only when you withdraw.
       </p>
 
       <p style="font-size:12px">
@@ -1538,25 +1468,14 @@ async function loadChristmasCampaign(userId, profile) {
       }
 
 /* ---------- 1% platform fee on withdrawals ---------- */
-let feeRate = 0.01;
-const pct = n => Number(n).toFixed(2).replace(/\.?0+$/, "");
-const feeLabel = () => pct(feeRate * 100) + "%";
-const feeOf = a => Math.round(Number(a || 0) * feeRate * 100) / 100;
-async function loadFeeRate() {
-  const { data, error } = await db.rpc("get_withdrawal_fee_percent");
-  if (error || data == null) return;
-  feeRate = Number(data) / 100;
-  $("feeNoteTop").textContent = "A " + feeLabel() + " platform fee is deducted from every withdrawal.";
-  renderFeeBox($("withdrawFeeNote"), $("withdrawAmount").value);
-  renderFeeBox($("campaignWithdrawFeeNote"), $("campaignWithdrawAmount").value);
-}
+const feeOf = a => Math.round(Number(a || 0) * 0.01 * 100) / 100;
 
 function renderFeeBox(el, raw) {
   const a = Number(raw);
-  if (!(a > 0)) { el.textContent = "A " + feeLabel() + " platform fee is deducted from every withdrawal. You will receive " + pct(100 - feeRate * 100) + "% of the amount you request."; return; }
+  if (!(a > 0)) { el.textContent = "A 1% platform fee is deducted from every withdrawal. You will receive 99% of the amount you request."; return; }
   const f = feeOf(a);
   el.innerHTML = '<div class="fee-row"><span>Withdrawal amount</span><b>' + money(a) + '</b></div>' +
-                 '<div class="fee-row"><span>' + feeLabel() + ' platform fee</span><b>− ' + money(f) + '</b></div>' +
+                 '<div class="fee-row"><span>1% platform fee</span><b>− ' + money(f) + '</b></div>' +
                  '<div class="fee-row total"><span>You will receive</span><b>' + money(a - f) + '</b></div>';
 }
 $("campaignWithdrawAmount").addEventListener("input", e => renderFeeBox($("campaignWithdrawFeeNote"), e.target.value));
@@ -1693,14 +1612,12 @@ $("withdrawForm").addEventListener("submit", async e => {
     if (we) return say("withdrawMessage", "Could not verify your wallet balance. Please try again.");
     const bal = Number(wallet?.balance || 0);
     if (amount > bal) return say("withdrawMessage", "Insufficient wallet balance. Available balance: " + money(bal));
-    if (!confirm("A " + feeLabel() + " platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say("withdrawMessage", ""); return; }
+    if (!confirm("A 1% platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say("withdrawMessage", ""); return; }
 
-    const wref = msCode();
-    const { error } = await db.from("withdrawals").insert({ user_id: user.id, amount, momo_number: momo, status: "pending", ms_reference: wref });
-    if (error) return say("withdrawMessage", /ms_reference/.test(error.message) ? "Setup needed: the admin must run the reference update first." : "Withdrawal request failed: " + error.message);
+    const { error } = await db.from("withdrawals").insert({ user_id: user.id, amount, momo_number: momo, status: "pending" });
+    if (error) return say("withdrawMessage", "Withdrawal request failed: " + error.message);
     e.target.reset();
-    say("withdrawMessage", "");
-    msGreen($("withdrawDone"), "✅ Withdrawal request submitted", "Reference: " + wref + " · " + money(amount), "After the " + feeLabel() + " platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
+    say("withdrawMessage", "Withdrawal request submitted. After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
   } catch (err) {
     console.error(err);
     say("withdrawMessage", "Could not verify your existing requests. Please try again.");
@@ -1751,14 +1668,14 @@ $("campaignWithdrawalForm").addEventListener("submit", async e => {
     if (we) throw we;
     const bal = Number(w?.balance || 0);
     if (amount > bal) return say(msg, "Insufficient campaign balance. Available: " + money(bal));
-    if (!confirm("A " + feeLabel() + " platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say(msg, ""); return; }
+    if (!confirm("A 1% platform fee (" + money(feeOf(amount)) + ") will be deducted.\nYou will receive " + money(amount - feeOf(amount)) + ".\n\nContinue?")) { say(msg, ""); return; }
     const { error } = await db.from("campaign_withdrawal_requests").insert({
       user_id: user.id, campaign_name: currentCampaign?.title || "Campaign", amount,
       withdrawal_network: network, withdrawal_number: num, status: "pending"
     });
     if (error) throw error;
     e.target.reset();
-    say(msg, "Withdrawal request submitted. After the " + feeLabel() + " platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
+    say(msg, "Withdrawal request submitted. After the 1% platform fee (" + money(feeOf(amount)) + "), you will receive " + money(amount - feeOf(amount)) + " once approved.");
   } catch (err) {
     console.error(err);
     say(msg, "Unable to submit request: " + err.message);
@@ -2035,21 +1952,20 @@ async function openReceipts() {
   const res = await Promise.all(kinds.map(k => db.from(k[0]).select("*").eq("user_id", id)));
   const rows = res.flatMap((r, i) => (r.data || []).map(x => ({ ...x, kind: kinds[i][1] })))
     .filter(x => ["approved","completed","confirmed","paid","success","successful"].includes(String(x.status).toLowerCase()))
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-    .filter(x => !hiddenReceipts().has(x.kind + ":" + x.id));
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   list.textContent = res.some(r => r.error) ? "Some records could not be loaded." : rows.length ? "" : "No approved transactions yet.";
   rows.forEach(x => {
     const b = document.createElement("button");
     b.className = "secondary"; b.style.cssText = "display:block;width:100%;margin:8px auto";
     b.textContent = x.kind + " · " + money(x.amount) + " · " + new Date(x.created_at).toLocaleDateString("en-GB");
-    b.dataset.key = x.kind + ":" + x.id; b.onclick = () => drawReceipt(x);
+    b.onclick = () => drawReceipt(x);
     list.appendChild(b);
   });
 }
 function drawReceipt(x) {
   const out = /Withdrawal/.test(x.kind), num = String(x.momo_number || x.withdrawal_number || "");
   const lines = [["Name", $("customerName").textContent], ["Type", x.kind], ["Amount", money(x.amount)]];
-  if (out) { const f = x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount); lines.push([feeLabel() + " fee", money(f)], ["You receive", money(x.amount - f)]); }
+  if (out) { const f = x.service_fee != null ? Number(x.service_fee) : feeOf(x.amount); lines.push(["1% fee", money(f)], ["You receive", money(x.amount - f)]); }
   lines.push(["MoMo", num ? "***" + num.slice(-4) : "-"], ["Requested", new Date(x.created_at).toLocaleString("en-GB")], ["Status", "APPROVED"], ["Receipt no.", String(x.id).slice(0, 8).toUpperCase()]);
   const c = document.createElement("canvas"); c.width = 700; c.height = 220 + lines.length * 60;
   const g = c.getContext("2d");
@@ -2079,14 +1995,7 @@ function drawReceipt(x) {
   const del = document.createElement("button");
   del.type = "button"; del.textContent = "🗑 Delete receipt";
   del.style.cssText = "display:block;width:100%;background:#fee2e2;color:#991b1b;margin:6px 0 12px";
-  del.onclick = () => {
-    if (!confirm("Delete this receipt from your list?\nYour transaction record stays safe in MINISAVE.")) return;
-    const key = x.kind + ":" + x.id; hideReceipt(key);
-    const item = [...document.querySelectorAll("#receiptList button")].find(b => b.dataset.key === key);
-    if (item) item.remove();
-    $("receiptView").replaceChildren();
-    if (!document.querySelector("#receiptList button")) $("receiptList").textContent = "No receipts to show.";
-  };
+  del.onclick = () => { $("receiptView").replaceChildren(); };
   $("receiptView").replaceChildren(img, a, send, del);
   $("receiptView").scrollIntoView();
 }
@@ -2129,6 +2038,7 @@ async function loadFeatures() {
   if (!error && data) data.forEach(r => { f[r.key] = r.enabled; });
   $("miniboxCard").classList.toggle("hidden", !f.minibox);
   $("spinCard").classList.toggle("hidden", !f.spin);
+  $("manualDeposit").classList.toggle("hidden", !f.manual_deposit);
   if (f.spin) loadSpinCount();
 }
 async function loadSpinCount() {
@@ -2192,128 +2102,44 @@ async function loadMeeting() {
   $("meetingNote").textContent = data.note || "Tip: turn off your camera to save data.";
 }
 
-/* ---------- MINISAVE deposit (checkout style) ---------- */
-let msNet = "MTN MoMo";
-const msCode = () => "MS-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
-const msGHS = n => "GHS " + Number(n).toFixed(2);
-let msCtx = "ms";
-function msOpen(p) {
-  msCtx = p;
-  const amt = Number($(p + "Amount").value);
-  if (!(amt >= 1)) return say(p + "Msg", "Enter an amount of at least GH₵ 1 first.");
-  say(p + "Msg", ""); $(p + "Done").classList.add("hidden");
-  if (!$(p + "Ref").value) $(p + "Ref").value = msCode();
-  $("msAmtBig").textContent = "GH¢" + amt.toFixed(2);
-  $("msPayBtn").textContent = "Pay " + msGHS(amt);
-  $("msCheckout").classList.remove("hidden");
+/* ---------- RichDart secure deposit ---------- */
+const RICHDART_PK = "pk_test_gh_57fc519999ce464988291ffc752ed92ed686aa599ee54ed587249e938b90aac8";  // paste your RichDart PUBLISHABLE key here (pk_test_gh_... now, pk_live_gh_... later)
+if (RICHDART_PK) $("richdartBox").classList.remove("hidden");
+function loadRichDart() {
+  return new Promise((ok, no) => {
+    if (window.RichDartCheckout) return ok();
+    const s = document.createElement("script");
+    s.src = "https://pay.richdart.com/v1/checkout.js"; s.onload = ok;
+    s.onerror = () => no(new Error("Could not load the payment page. Check your internet."));
+    document.head.appendChild(s);
+  });
 }
-function msGreen(box, title, line, note) {
-  box.replaceChildren();
-  const t = document.createElement("div"), l = document.createElement("div"), n = document.createElement("div");
-  t.textContent = title; t.style.cssText = "font-size:22px;font-weight:800";
-  l.textContent = line; l.style.margin = "8px 0 2px";
-  n.textContent = note; n.style.fontSize = "13px";
-  box.append(t, l, n); box.classList.remove("hidden");
-}
-$("msPay").addEventListener("click", () => msOpen("ms"));
-document.querySelectorAll("#msPills button").forEach(b => b.addEventListener("click", () => {
-  msNet = b.dataset.net;
-  document.querySelectorAll("#msPills button").forEach(x => x.classList.toggle("on", x === b));
-}));
-$("msClose").addEventListener("click", () => $("msCheckout").classList.add("hidden"));
-$("msPaid").addEventListener("click", () => { $("msCheckout").classList.add("hidden"); $(msCtx + "Momo").focus(); });
-$("msCopy").addEventListener("click", () => navigator.clipboard.writeText(MOMO).then(() => { $("msCopy").textContent = "Copied ✓"; setTimeout(() => { $("msCopy").textContent = "Copy number 📋"; }, 2000); }).catch(() => alert("Please copy the number manually: " + MOMO)));
-$("msPayBtn").addEventListener("click", () => {
-  const code = NETWORKS[msNet].ussd;
-  const a = document.createElement("a"); a.href = "tel:" + code; a.style.display = "none";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => { if (document.visibilityState === "visible") alert("If the dialer did not open, dial " + decodeURIComponent(code) + " on your phone, choose Send Money, and pay " + MOMO + "."); }, 1200);
-});
-$("msConfirm").addEventListener("click", async () => {
-  const amt = Number($("msAmount").value), ref = $("msRef").value, momo = $("msMomo").value.trim(), txn = $("msTxn").value.trim();
-  if (!(amt >= 1) || !ref) return say("msMsg", "Tap Pay securely first to start your deposit.");
-  if (momo.replace(/\D/g, "").length < 9) return say("msMsg", "Enter the MoMo number you paid from.");
-  if (txn.length < 6) return say("msMsg", "Enter the transaction ID from your MoMo payment message.");
-  $("msConfirm").disabled = true; say("msMsg", "Checking your account...");
+$("rdPay").addEventListener("click", async () => {
+  const amt = Number($("rdAmount").value);
+  if (!(amt > 0)) return say("rdMsg", "Enter the amount first.");
   try {
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) throw new Error("Please sign in again.");
-    const out = await checkOutstandingRequest(user.id);
-    if (out === "deposit") throw new Error("You already have a pending deposit. Please wait for it to be approved.");
-    if (out === "withdrawal") throw new Error("You have a pending withdrawal. Please wait for it to be processed first.");
-    const { error } = await db.from("deposits").insert({ user_id: user.id, amount: amt, momo_number: momo, momo_transaction_id: txn, status: "pending", ms_reference: ref });
-    if (error) throw new Error(/ms_reference/.test(error.message) ? "Setup needed: the admin must run the deposit update first." : error.message);
-    say("msMsg", "");
-    const box = $("msDone"); box.replaceChildren();
-    const t = document.createElement("div"), s1 = document.createElement("div"), s2 = document.createElement("div");
-    t.textContent = "✅ Payment submitted"; t.style.cssText = "font-size:22px;font-weight:800";
-    s1.textContent = "Reference: " + ref + " · " + money(amt); s1.style.margin = "8px 0 2px";
-    s2.textContent = "Waiting for approval. Your wallet is credited once MINISAVE confirms the payment."; s2.style.fontSize = "13px";
-    box.append(t, s1, s2); box.classList.remove("hidden");
-    ["msAmount", "msRef", "msMomo", "msTxn"].forEach(i => { $(i).value = ""; });
-  } catch (e) { say("msMsg", e.message); }
-  $("msConfirm").disabled = false;
-});
-
-
-/* ---------- delete / restore receipts (this phone) ---------- */
-const hiddenReceipts = () => { try { return new Set(JSON.parse(localStorage.getItem("hiddenReceipts") || "[]")); } catch (e) { return new Set(); } };
-const hideReceipt = key => { const h = hiddenReceipts(); h.add(key); try { localStorage.setItem("hiddenReceipts", JSON.stringify([...h])); } catch (e) {} };
-$("restoreReceipts").addEventListener("click", e => { e.preventDefault(); try { localStorage.removeItem("hiddenReceipts"); } catch (x) {} openReceipts(); });
-
-$("cmPay").addEventListener("click", () => msOpen("cm"));
-$("cmConfirm").addEventListener("click", async () => {
-  const amt = Number($("cmAmount").value), ref = $("cmRef").value, momo = $("cmMomo").value.trim(), txn = $("cmTxn").value.trim();
-  if (!(amt >= 1) || !ref) return say("cmMsg", "Tap Pay securely first to start your contribution.");
-  if (momo.replace(/\D/g, "").length < 9) return say("cmMsg", "Enter the MoMo number you paid from.");
-  if (txn.length < 6) return say("cmMsg", "Enter the transaction ID from your MoMo payment message.");
-  if (!currentCampaign) return say("cmMsg", "No active campaign found.");
-  $("cmConfirm").disabled = true; say("cmMsg", "Checking your account...");
-  try {
-    const { data: { user } } = await db.auth.getUser();
-    if (!user) throw new Error("Please sign in again.");
-    const { data: part, error: pe } = await db.from("campaign_participants").select("id, campaign_id").eq("campaign_id", currentCampaign.id).eq("user_id", user.id).maybeSingle();
-    if (pe) throw pe;
-    if (!part) throw new Error("You are not registered for this campaign.");
-    const { error } = await db.from("campaign_deposit_requests").insert({ user_id: user.id, campaign_id: part.campaign_id, campaign_name: currentCampaign.title, amount: amt, payment_network: msNet, momo_number: momo, transaction_reference: txn, status: "pending", ms_reference: ref });
-    if (error) throw new Error(/ms_reference/.test(error.message) ? "Setup needed: the admin must run the deposit update first." : error.message);
-    say("cmMsg", "");
-    msGreen($("cmDone"), "✅ Contribution submitted", "Reference: " + ref + " · " + money(amt), "Waiting for approval. It counts in the campaign once MINISAVE confirms your payment.");
-    ["cmAmount", "cmRef", "cmMomo", "cmTxn"].forEach(i => { $(i).value = ""; });
-  } catch (e) { say("cmMsg", e.message); }
-  $("cmConfirm").disabled = false;
-});
-
-/* ---------- welcome popup ---------- */
-let popupData = null, popupUser = null;
-const popKey = () => "popupSeen_" + popupUser;
-function markPopupSeen() { try { localStorage.setItem(popKey(), String(popupData.version)); } catch (e) {} }
-function closePopup(mark = true) { $("popupModal").classList.add("hidden"); if (mark && popupData) markPopupSeen(); }
-async function loadPopup() {
-  const { data, error } = await db.from("app_popup").select("*").eq("id", 1).maybeSingle();
-  if (error || !data || !data.enabled) return;
-  const { data: { user } } = await db.auth.getUser(); if (!user) return;
-  popupUser = user.id;
-  let seen = null; try { seen = localStorage.getItem("popupSeen_" + user.id); } catch (e) {}
-  if (data.frequency !== "always" && seen === String(data.version)) return;
-  popupData = data;
-  $("popTitle").textContent = data.title || "";
-  $("popBody").textContent = data.body || "";
-  const acts = $("popActions"); acts.replaceChildren();
-  const add = (t, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.className = cls; b.onclick = fn; acts.appendChild(b); };
-  if (data.kind === "terms") {
-    add("Read Terms & Conditions", "secondary", () => { closePopup(false); showSection("termsSection"); });
-    add("Read Privacy Policy", "secondary", () => { closePopup(false); showSection("privacySection"); });
-    add("I accept", "accept", async () => {
-      await db.from("popup_acceptances").upsert({ user_id: user.id, version: data.version });
-      closePopup(true);
+    await loadRichDart();
+    RichDartCheckout.open({
+      key: RICHDART_PK, amount: Math.round(amt * 100), merchant: "MINISAVE", label: "Wallet deposit",
+      onSuccess: r => { if (r && r.reference) $("rdRef").value = r.reference; say("rdMsg", "Payment made. Enter the RD- reference below and tap Confirm payment."); },
+      onFailed: () => say("rdMsg", "The payment did not go through. Please try again."),
+      onClose: () => {}
     });
-  }
-  if (data.button_text && /^https:\/\//.test(data.button_link || "")) add(data.button_text, "primary", () => window.open(data.button_link, "_blank", "noopener"));
-  $("popupModal").classList.remove("hidden");
-}
-$("popX").addEventListener("click", () => closePopup(true));
-$("popupModal").addEventListener("click", e => { if (e.target === $("popupModal")) closePopup(true); });
+  } catch (e) { say("rdMsg", e.message); }
+});
+$("rdConfirm").addEventListener("click", async () => {
+  const reference = $("rdRef").value.trim();
+  if (!reference) return say("rdMsg", "Enter the payment reference first.");
+  say("rdMsg", "Checking your payment...");
+  $("rdConfirm").disabled = true;
+  try {
+    const { data, error } = await db.functions.invoke("richdart-verify", { body: { reference } });
+    if (error) { const r = error.context && await error.context.json().catch(() => null); throw new Error(r?.error || "Could not check the payment. Please try again."); }
+    $("rdRef").value = "";
+    say("rdMsg", "Payment confirmed. You paid " + money(data.paid) + ", the payment fee was " + money(data.fee) + ", so " + money(data.credited) + " will be added to your wallet once approved.");
+  } catch (e) { say("rdMsg", e.message); }
+  $("rdConfirm").disabled = false;
+});
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

@@ -306,6 +306,13 @@ body.santa header{padding-top:44px}
 #popBody{font-size:13px;line-height:1.45}
 #popActions{margin-top:12px}
 #popActions button{padding:9px;font-size:13px}
+#seasonTrack{position:absolute;top:4px;left:0;right:0;height:38px;overflow:hidden;pointer-events:none;white-space:nowrap}
+.season-text{position:absolute;top:7px;left:0;display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:16px;color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.55),1px -1px 0 rgba(0,0,0,.55),-1px 1px 0 rgba(0,0,0,.55),1px 1px 0 rgba(0,0,0,.55);animation:seasonText 16s linear infinite}
+.season-bars{display:inline-flex;flex-direction:column;gap:2px}.season-bars i{display:block;width:22px;height:5px;border-radius:2px}
+.season-heart{position:absolute;top:6px;left:0;font-size:20px;animation:seasonHeart 10s linear infinite}
+@keyframes seasonText{0%{transform:translateX(105vw)}100%{transform:translateX(-110%)}}
+@keyframes seasonHeart{0%{transform:translate(-40px,4px)}25%{transform:translate(25vw,-3px)}50%{transform:translate(50vw,8px)}75%{transform:translate(75vw,-2px)}100%{transform:translate(105vw,5px)}}
+@media (prefers-reduced-motion:reduce){.season-text,.season-heart{animation-duration:40s}}
 /* dark mode */
 body.dark.in-app{background:#0b1626}
 body.dark{color:#e6edf7}
@@ -408,6 +415,7 @@ body.dark .ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981
     <path d="M73 11l-1-4 4 2z" fill="#6b4423"/><circle cx="80.5" cy="10.5" r=".8" fill="#222"/>
     <path d="M56 27l-2 8M60 27l0 8M68 27l2 8M72 27l4 7" stroke="#6b4423" stroke-width="2" stroke-linecap="round"/>
   </svg></div></div>
+  <div id="seasonTrack" class="hidden" aria-hidden="true"></div>
   <div class="top">
     <div><div class="logo">MINI<span>SAVE</span></div><div class="tagline">Save Small. Grow Big.</div></div>
     <div class="top-actions">
@@ -1264,6 +1272,7 @@ async function loadMyMinisaveAccount() {
     loadFeeRate()
   ]);
   loadPopup();
+  loadSeasonal();
   syncPush().finally(showPushBanner);
 }
 
@@ -1281,6 +1290,7 @@ async function refreshBalances() {
   loadFeatures();
   loadMeeting();
   loadFeeRate();
+  loadSeasonal();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
@@ -2445,11 +2455,31 @@ $("themeBtn").addEventListener("click", () => { setTheme(document.body.classList
 $("setTheme").addEventListener("change", e => setTheme(e.target.value));
 setInterval(applyTheme, 60000); applyTheme();
 
-/* ---------- Christmas Santa ---------- */
+/* ---------- seasonal decoration (controlled from admin) ---------- */
+let seasonData = null, seasonKey = null;
+async function loadSeasonal() {
+  const { data, error } = await db.from("app_seasonal").select("theme,message").eq("id", 1).maybeSingle();
+  if (error) return;
+  seasonData = data; showSanta();
+}
 function showSanta() {
-  const d = new Date(), season = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
-  if (!season) return;
-  document.body.classList.add("santa"); $("santaTrack").classList.remove("hidden");
+  if (!$("popupModal").classList.contains("hidden")) return;   // wait until the welcome popup is closed
+  const d = seasonData || { theme: "none" }, t = d.theme, key = t + "|" + (d.message || "");
+  if (key === seasonKey) return;
+  seasonKey = key;
+  const st = $("seasonTrack"); st.replaceChildren();
+  $("santaTrack").classList.toggle("hidden", t !== "christmas");
+  st.classList.toggle("hidden", !["newyear", "valentine", "independence", "ticker"].includes(t));
+  document.body.classList.toggle("santa", t !== "none");
+  const text = (msg, bars) => {
+    const s = document.createElement("span"); s.className = "season-text";
+    if (bars) { const b = document.createElement("span"); b.className = "season-bars"; ["#ce1126", "#fcd116", "#006b3f"].forEach(col => { const i = document.createElement("i"); i.style.background = col; b.appendChild(i); }); s.appendChild(b); }
+    s.appendChild(document.createTextNode(msg)); st.appendChild(s);
+  };
+  if (t === "newyear") text(d.message || "🎆 Happy New Year from MINISAVE! 🎉");
+  else if (t === "independence") text(d.message || "★ Happy Independence Day, Ghana! ★", true);
+  else if (t === "ticker") text(d.message || "Welcome to MINISAVE");
+  else if (t === "valentine") ["💖", "❤️", "💕", "💗", "💖", "💘"].forEach((h, i) => { const s = document.createElement("span"); s.className = "season-heart"; s.textContent = h; s.style.animationDelay = (-i * 1.7) + "s"; st.appendChild(s); });
 }
 
 /* ---------- monthly statement ---------- */

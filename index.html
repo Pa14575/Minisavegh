@@ -292,6 +292,46 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 #popBody{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px;color:#2d3748}
 #popActions{display:grid;gap:8px;margin-top:16px}
 #popActions .accept{background:#16a34a;color:#fff}
+header{position:relative}
+body.santa header{padding-top:44px}
+#santaTrack{position:absolute;top:4px;left:0;right:0;height:38px;overflow:hidden;pointer-events:none}
+.santa-wrap{position:absolute;left:0;top:0;width:84px;height:38px;animation:santaRide 14s linear infinite}
+.santa-wrap svg{width:84px;height:38px;display:block;animation:santaBob .5s ease-in-out infinite alternate}
+@keyframes santaRide{0%{transform:translateX(-100px)}100%{transform:translateX(105vw)}}
+@keyframes santaBob{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.santa-wrap{animation-duration:40s}}
+.pop-card{max-width:310px;padding:15px;border-radius:16px;max-height:70vh}
+.pop-x{width:28px;height:28px;font-size:14px;right:9px;top:9px}
+.pop-card h3{font-size:16px;margin:2px 34px 8px 0}
+#popBody{font-size:13px;line-height:1.45}
+#popActions{margin-top:12px}
+#popActions button{padding:9px;font-size:13px}
+/* dark mode */
+body.dark.in-app{background:#0b1626}
+body.dark{color:#e6edf7}
+body.dark header{background:linear-gradient(90deg,#16324f,#0f2238);color:#e6edf7}
+body.dark header .tagline{color:#9db6d3}
+body.dark .card,body.dark .activity{background:#13233a;color:#e6edf7}
+body.dark .card p,body.dark .label{color:#9db6d3}
+body.dark .section-title{background:#13233acc;color:#e6edf7}
+body.dark .balance-cards{background:#0f1c30}
+body.dark .balance-card{background:linear-gradient(90deg,#1d4a73,#163a5c);color:#fff}
+body.dark .balance-card .label{color:#cfe3f7}
+body.dark .balance-card.campaign-balance-card{background:linear-gradient(90deg,#4a3d10,#5b4a12);color:#fff2c6}
+body.dark .balance-card.campaign-balance-card .label{color:#fff2c6}
+body.dark .actions .primary{background:linear-gradient(90deg,#1d4a73,#163a5c);color:#fff}
+body.dark .secondary{background:#3a3115;color:#ffe08a}
+body.dark nav.bottom-nav{background:#0f1c30;border-top-color:#1e3350}
+body.dark .bottom-nav a{color:#cfe3f7}
+body.dark .list-item{border-bottom-color:#1e3350}
+body.dark #pushBanner{background:#13233a!important;color:#e6edf7}
+body.dark .wa-mini{background:#14532d;border-color:#166534}
+body.dark .wa-mini h3,body.dark .wa-mini p{color:#dcfce7}
+body.dark .minibox-mini:not(.spin-card):not(.wa-mini){filter:brightness(.85)}
+body.dark .pop-card,body.dark .ms-card{background:#13233a;color:#e6edf7}
+body.dark #popBody{color:#cfe3f7}
+body.dark .ms-num,body.dark .ms-pills button{background:#0f1c30;border-color:#1e3350;color:#e6edf7}
+body.dark .ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981}
 </style>
 </head>
 <body>
@@ -350,9 +390,28 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 <!-- APP -->
 <div id="appArea">
 <header>
+  <div id="santaTrack" class="hidden" aria-hidden="true"><div class="santa-wrap"><svg viewBox="0 0 84 38" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 33h36q5 0 5-5" fill="none" stroke="#d4a017" stroke-width="2" stroke-linecap="round"/>
+    <path d="M16 28v5M32 28v5" stroke="#d4a017" stroke-width="1.5"/>
+    <rect x="10" y="20" width="27" height="8" rx="3" fill="#c62828"/>
+    <path d="M37 23q6-2 4-9" fill="none" stroke="#c62828" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="14" cy="19" r="5" fill="#5d4037"/>
+    <circle cx="25" cy="16" r="5" fill="#d32f2f"/>
+    <circle cx="25" cy="9.5" r="3.3" fill="#f1c9a5"/>
+    <ellipse cx="25" cy="11.5" rx="3" ry="2.3" fill="#fff"/>
+    <path d="M21.5 8.5q3.5-8 7 0z" fill="#d32f2f"/><rect x="21" y="7.6" width="8" height="1.6" rx=".8" fill="#fff"/><circle cx="29.5" cy="3.6" r="1.4" fill="#fff"/>
+    <path d="M30 17L66 17" stroke="#333" stroke-width=".8"/>
+    <path d="M54 21q-5-2-4 4" fill="none" stroke="#6b4423" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="64" cy="22" rx="11" ry="6" fill="#8b5a2b"/>
+    <path d="M70 19l7-9 3 3-6 9z" fill="#8b5a2b"/>
+    <ellipse cx="79" cy="11" rx="5" ry="3" transform="rotate(25 79 11)" fill="#8b5a2b"/>
+    <path d="M73 11l-1-4 4 2z" fill="#6b4423"/><circle cx="80.5" cy="10.5" r=".8" fill="#222"/>
+    <path d="M56 27l-2 8M60 27l0 8M68 27l2 8M72 27l4 7" stroke="#6b4423" stroke-width="2" stroke-linecap="round"/>
+  </svg></div></div>
   <div class="top">
     <div><div class="logo">MINI<span>SAVE</span></div><div class="tagline">Save Small. Grow Big.</div></div>
     <div class="top-actions">
+      <button class="notification-bell" id="themeBtn" aria-label="Dark mode" title="Dark mode" style="font-size:19px;padding:4px">🌙</button>
       <button class="notification-bell" id="notificationBell" aria-label="Notifications" title="Notifications">
         <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
         <span class="notification-count" id="notificationCount" hidden>0</span>
@@ -366,7 +425,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 
 <main>
   <div id="pushBanner" class="hidden" style="background:#fff;border-radius:11px;padding:7px 9px;margin-bottom:10px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 10px #10274712">
-    <div style="flex:1;font-size:12px;line-height:1.3">🔔 Get alerts when your deposits and withdrawals are approved.</div>
+    <div id="pushBannerText" style="flex:1;font-size:12px;line-height:1.3">🔔 Get alerts when your deposits and withdrawals are approved.</div>
     <button type="button" class="primary" id="pushBannerOn" style="padding:6px 11px;font-size:12px;border-radius:9px">Turn on</button>
     <button type="button" id="pushBannerX" style="background:#eef1f6;color:#08172f;padding:6px 9px;font-size:12px;border-radius:9px" aria-label="Dismiss">✕</button>
   </div>
@@ -493,6 +552,7 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 <h3>⚙️ Settings</h3>
 <form id="profileForm"><label>Full name<input id="setName" required></label><label>Phone number<input id="setPhone" type="tel" required></label><button class="secondary">Save Profile</button></form>
 <form id="passForm"><label>New password<input id="setPass" type="password" minlength="6" autocomplete="new-password" required></label><button class="secondary">Change Password</button></form>
+<label>Appearance<select id="setTheme"><option value="light">Light</option><option value="dark">Dark</option><option value="auto">Automatic (dark from 6pm to 6am)</option></select></label>
 <p class="message" id="setMessage"></p>
 <button type="button" class="secondary" onclick="showSection(null);$('notificationBell').click()">Notifications</button>
 <button type="button" class="secondary" onclick="showSection('contactSection')">Contact</button>
@@ -504,6 +564,11 @@ header .welcome h2{color:#fff0b3;text-shadow:-1px -1px 0 rgba(0,0,0,.5),1px -1px
 <section id="receiptSection" class="page hidden">
 <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
 <h3>🧾 Receipts</h3><p>Receipts appear after your request is approved.</p>
+<div style="background:#182945;border-radius:14px;padding:12px;margin:10px auto">
+  <div style="font-weight:700;color:#ffd36a;margin-bottom:8px">📄 Monthly statement</div>
+  <div style="display:flex;gap:8px;align-items:center"><input type="month" id="stMonth" style="margin:0;flex:1"><button type="button" class="primary" id="stGo" style="background:#d9ad45;color:#101d35;padding:12px 14px">Create</button></div>
+  <p class="message" id="stMsg" role="status"></p>
+</div>
 <div id="receiptView"></div><div id="receiptList"></div>
 <p style="text-align:center"><a href="#" id="restoreReceipts" style="color:#ffd36a;font-size:13px">Show deleted receipts</a></p></section>
 
@@ -1199,8 +1264,7 @@ async function loadMyMinisaveAccount() {
     loadFeeRate()
   ]);
   loadPopup();
-  syncPush();
-  showPushBanner();
+  syncPush().finally(showPushBanner);
 }
 
 /* ---------- keep balances fresh ---------- */
@@ -2016,6 +2080,7 @@ $("chatForm").addEventListener("submit", async e => {
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") loadChat(); }, 5000);
 async function openSettings() {
   showSection("settingsSection"); say("setMessage", "");
+  $("setTheme").value = getTheme();
   const { data } = await db.from("profiles").select("full_name,phone").eq("id", await uid()).maybeSingle();
   $("setName").value = data?.full_name || ""; $("setPhone").value = data?.phone || "";
 }
@@ -2036,6 +2101,7 @@ $("passForm").addEventListener("submit", async e => {
 /* ---------- receipts ---------- */
 async function openReceipts() {
   showSection("receiptSection");
+  if (!$("stMonth").value) $("stMonth").value = new Date().toISOString().slice(0, 7);
   const list = $("receiptList"); $("receiptView").replaceChildren(); list.textContent = "Loading...";
   const id = await uid();
   const kinds = [["deposits","Deposit"],["withdrawals","Withdrawal"],["campaign_deposit_requests","Campaign Deposit"],["campaign_withdrawal_requests","Campaign Withdrawal"]];
@@ -2295,14 +2361,14 @@ $("cmConfirm").addEventListener("click", async () => {
 let popupData = null, popupUser = null;
 const popKey = () => "popupSeen_" + popupUser;
 function markPopupSeen() { try { localStorage.setItem(popKey(), String(popupData.version)); } catch (e) {} }
-function closePopup(mark = true) { $("popupModal").classList.add("hidden"); if (mark && popupData) markPopupSeen(); }
+function closePopup(mark = true) { $("popupModal").classList.add("hidden"); if (mark && popupData) markPopupSeen(); showSanta(); }
 async function loadPopup() {
   const { data, error } = await db.from("app_popup").select("*").eq("id", 1).maybeSingle();
-  if (error || !data || !data.enabled) return;
+  if (error || !data || !data.enabled) return showSanta();
   const { data: { user } } = await db.auth.getUser(); if (!user) return;
   popupUser = user.id;
   let seen = null; try { seen = localStorage.getItem("popupSeen_" + user.id); } catch (e) {}
-  if (data.frequency !== "always" && seen === String(data.version)) return;
+  if (data.frequency !== "always" && seen === String(data.version)) return showSanta();
   popupData = data;
   $("popTitle").textContent = data.title || "";
   $("popBody").textContent = data.body || "";
@@ -2323,13 +2389,15 @@ $("popX").addEventListener("click", () => closePopup(true));
 $("popupModal").addEventListener("click", e => { if (e.target === $("popupModal")) closePopup(true); });
 
 /* ---------- keep push registrations fresh ---------- */
+let pushHealthy = false;
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 async function syncPush() {
+  pushHealthy = false;
   try {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
-    if (Notification.permission !== "granted") return;
+    if (!pushSupported() || Notification.permission !== "granted") return false;
     const reg = await navigator.serviceWorker.ready;
     const { data: key } = await db.rpc("get_push_public_key");
-    if (!key) return;
+    if (!key) return false;
     const want = pushBase64ToBytes(key.trim());
     let sub = await reg.pushManager.getSubscription();
     if (sub && sub.options && sub.options.applicationServerKey) {
@@ -2338,16 +2406,123 @@ async function syncPush() {
     }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
     const j = sub.toJSON();
-    if (!j.endpoint || !j.keys) return;
-    await db.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
-  } catch (e) { console.error("push sync", e); }
+    if (!j.endpoint || !j.keys) return false;
+    const { error } = await db.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
+    pushHealthy = !error;
+    return pushHealthy;
+  } catch (e) { console.error("push sync", e); return false; }
 }
 function showPushBanner() {
-  const ok = "Notification" in window && "PushManager" in window && Notification.permission === "default";
-  $("pushBanner").classList.toggle("hidden", !ok);
+  let msg = null, btn = "Turn on";
+  if (!pushSupported()) {
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { msg = "🔔 To get alerts on iPhone, add MINISAVE to your Home Screen and open it from there."; btn = null; }
+  } else if (Notification.permission === "default") {
+    msg = "🔔 Get alerts when your deposits and withdrawals are approved.";
+  } else if (Notification.permission === "denied") {
+    msg = "🔔 Alerts are blocked. Allow notifications for MINISAVE in your browser settings."; btn = null;
+  } else if (!pushHealthy) {
+    msg = "🔔 Your alerts need a quick refresh."; btn = "Fix now";
+  }
+  $("pushBanner").classList.toggle("hidden", !msg);
+  if (!msg) return;
+  $("pushBannerText").textContent = msg;
+  $("pushBannerOn").classList.toggle("hidden", !btn);
+  if (btn) $("pushBannerOn").textContent = btn;
 }
 $("pushBannerOn").addEventListener("click", async () => { await enableCustomerPush(); await syncPush(); showPushBanner(); });
 $("pushBannerX").addEventListener("click", () => $("pushBanner").classList.add("hidden"));  // comes back at the next sign-in
+
+/* ---------- dark mode ---------- */
+const getTheme = () => { try { return localStorage.getItem("theme") || "light"; } catch (e) { return "light"; } };
+function applyTheme() {
+  const t = getTheme(), h = new Date().getHours();
+  const dark = t === "dark" || (t === "auto" && (h >= 18 || h < 6));
+  document.body.classList.toggle("dark", dark);
+  $("themeBtn").textContent = dark ? "☀️" : "🌙";
+}
+function setTheme(t) { try { localStorage.setItem("theme", t); } catch (e) {} applyTheme(); }
+$("themeBtn").addEventListener("click", () => { setTheme(document.body.classList.contains("dark") ? "light" : "dark"); $("setTheme").value = getTheme(); });
+$("setTheme").addEventListener("change", e => setTheme(e.target.value));
+setInterval(applyTheme, 60000); applyTheme();
+
+/* ---------- Christmas Santa ---------- */
+function showSanta() {
+  const d = new Date(), season = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+  if (!season) return;
+  document.body.classList.add("santa"); $("santaTrack").classList.remove("hidden");
+}
+
+/* ---------- monthly statement ---------- */
+async function makeStatement() {
+  const v = $("stMonth").value;
+  if (!v) return say("stMsg", "Choose a month first.");
+  say("stMsg", "Preparing your statement..."); $("stGo").disabled = true;
+  try {
+    const [y, m] = v.split("-").map(Number), start = new Date(y, m - 1, 1), end = new Date(y, m, 1), id = await uid();
+    const [tx, w, ct, cw, pf] = await Promise.all([
+      db.from("transactions").select("type,amount,description,created_at").eq("user_id", id).order("created_at", { ascending: true }).limit(3000),
+      db.from("wallets").select("balance").eq("user_id", id).maybeSingle(),
+      db.from("campaign_savings_transactions").select("transaction_type,amount,description,created_at").eq("user_id", id).order("created_at", { ascending: true }).limit(3000),
+      db.from("campaign_savings_wallets").select("balance").eq("user_id", id).maybeSingle(),
+      db.from("profiles").select("full_name,phone").eq("id", id).maybeSingle()
+    ]);
+    if (tx.error || w.error) throw new Error("Could not load your records. Please try again.");
+    const sign = t => /withdraw/i.test(String(t || "")) ? -1 : 1;
+    const calc = (rows, key, now, tag) => {
+      let after = 0; const inM = [];
+      (rows || []).forEach(r => { const d = new Date(r.created_at), a = Number(r.amount) * sign(r[key]); if (d >= end) after += a; else if (d >= start) inM.push({ ...r, a, tag, tp: r[key] }); });
+      const net = inM.reduce((s, r) => s + r.a, 0), closing = Number(now || 0) - after;
+      return { rows: inM, closing, opening: closing - net };
+    };
+    const Wl = calc(tx.data, "type", w.data?.balance, ""), Cm = calc(ct.error ? [] : ct.data, "transaction_type", cw.data?.balance, "Campaign · ");
+    const dep = Wl.rows.filter(r => /deposit/i.test(r.tp)), wd = Wl.rows.filter(r => r.a < 0), bon = Wl.rows.filter(r => r.a > 0 && !/deposit/i.test(r.tp));
+    const sum = a => a.reduce((s, r) => s + Math.abs(r.a), 0);
+    const hasC = Cm.rows.length > 0 || Math.abs(Cm.closing) > 0.004 || Math.abs(Cm.opening) > 0.004;
+    const all = [...Wl.rows, ...Cm.rows].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    const WD = 700, rowH = 34, H = 340 + 5 * 40 + (hasC ? 130 : 0) + 90 + Math.max(1, all.length) * rowH + 190;
+    const c2 = document.createElement("canvas"); c2.width = WD; c2.height = H; const g = c2.getContext("2d");
+    const T = (t, x, y, o = {}) => { g.font = (o.b ? "bold " : "") + (o.s || 22) + "px Arial"; g.fillStyle = o.c || "#08172f"; g.textAlign = o.a || "left"; g.fillText(String(t), x, y, o.w); };
+    const line = y => { g.fillStyle = "#e6eaf2"; g.fillRect(40, y, 620, 1); };
+    g.fillStyle = "#fff"; g.fillRect(0, 0, WD, H);
+    g.fillStyle = "#08172f"; g.fillRect(0, 0, WD, 120);
+    T("MINISAVE", 350, 62, { b: 1, s: 44, c: "#e8b94f", a: "center" }); T("Monthly Statement", 350, 98, { s: 24, c: "#fff", a: "center" });
+    const monthName = start.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    T(pf.data?.full_name || $("customerName").textContent, 40, 170, { b: 1, s: 28 });
+    T((pf.data?.phone || "") + "   ·   Period: " + monthName, 40, 204, { s: 20, c: "#5b6577" });
+    T("Statement no. STM-" + y + String(m).padStart(2, "0") + "-" + id.slice(0, 6).toUpperCase() + "   ·   Made " + new Date().toLocaleDateString("en-GB"), 40, 232, { s: 18, c: "#8a94a6" });
+    let yy = 280; T("Wallet summary", 40, yy, { b: 1, s: 24 }); yy += 18;
+    const row = (l, val, b, c) => { yy += 40; line(yy - 28); T(l, 40, yy, { s: 21, b }); T(val, 660, yy, { s: 21, b, a: "right", c: c || "#08172f" }); };
+    row("Opening balance", money(Wl.opening)); row("Deposits (" + dep.length + ")", "+ " + money(sum(dep)), 0, "#16a34a");
+    row("Withdrawals (" + wd.length + ")", "− " + money(sum(wd)), 0, "#dc2626"); row("Bonuses and wins (" + bon.length + ")", "+ " + money(sum(bon)), 0, "#b7791f");
+    row("Closing balance", money(Wl.closing), 1);
+    if (hasC) { yy += 50; T("Campaign savings", 40, yy, { b: 1, s: 24 }); yy += 18; row("Opening balance", money(Cm.opening)); row("Closing balance", money(Cm.closing), 1); }
+    yy += 60; T("Transactions", 40, yy, { b: 1, s: 24 }); yy += 14;
+    if (!all.length) { yy += 34; T("No transactions this month.", 40, yy, { s: 20, c: "#8a94a6" }); }
+    all.forEach(r => {
+      yy += rowH;
+      T(new Date(r.created_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }), 40, yy, { s: 19, c: "#5b6577" });
+      const d = (r.tag || "") + (cleanActivityText(r.tp, r.description) || r.tp || "Transaction");
+      T(d.length > 34 ? d.slice(0, 33) + "…" : d, 130, yy, { s: 19, w: 360 });
+      T((r.a < 0 ? "− " : "+ ") + money(Math.abs(r.a)), 660, yy, { s: 19, b: 1, a: "right", c: r.a < 0 ? "#dc2626" : "#16a34a" });
+    });
+    yy += 60;
+    ["Balances are worked out from the records MINISAVE keeps. This is not a bank statement.", "Withdrawal fees are taken from the amount paid out to you.", "Report anything wrong within 7 days: 0539030828 · ofosuprince322@gmail.com"].forEach(t => { T(t, 40, yy, { s: 16, c: "#8a94a6" }); yy += 26; });
+    const url = c2.toDataURL("image/png"), img = new Image();
+    img.src = url; img.alt = "Statement"; img.style.width = "100%";
+    const dl = document.createElement("a"); dl.href = url; dl.download = "minisave-statement-" + v + ".png"; dl.textContent = "⬇ Download Statement";
+    dl.style.cssText = "display:block;text-align:center;background:#d9ad45;color:#101d35;padding:13px;border-radius:10px;font-weight:700;margin:10px 0";
+    const bytes = Uint8Array.from(atob(url.split(",")[1]), ch => ch.charCodeAt(0)), file = new File([bytes], "minisave-statement-" + v + ".png", { type: "image/png" });
+    const send = document.createElement("button"); send.type = "button"; send.textContent = "📤 Share";
+    send.style.cssText = "display:block;width:100%;background:#25d366;color:#000;margin:10px 0";
+    send.onclick = async () => { if (!navigator.canShare?.({ files: [file] })) return alert("Sharing is not supported here. Download the statement, then attach it."); try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== "AbortError") alert("Could not share. Please download it instead."); } };
+    const close = document.createElement("button"); close.type = "button"; close.textContent = "Close statement";
+    close.style.cssText = "display:block;width:100%;background:#eef1f6;color:#08172f;margin:6px 0 12px"; close.onclick = () => $("receiptView").replaceChildren();
+    $("receiptView").replaceChildren(img, dl, send, close); say("stMsg", "");
+    $("receiptView").scrollIntoView();
+  } catch (e) { say("stMsg", e.message); }
+  $("stGo").disabled = false;
+}
+$("stGo").addEventListener("click", makeStatement);
 
 /* ---------- session restore + service worker ---------- */
 (async function restoreSession() {

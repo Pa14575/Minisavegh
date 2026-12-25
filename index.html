@@ -348,6 +348,21 @@ body.dark .ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981
 .steps span{flex:1;font-size:10px;text-align:center;padding-top:5px;border-top:4px solid #d5dbe6;color:#8a94a6}
 .steps span.on{border-top-color:#f5b400;color:#805b0b}.steps span.on.ok{border-top-color:#16a34a;color:#166534}.steps span.on.no{border-top-color:#dc2626;color:#991b1b}
 body.dark .req{border-bottom-color:#1e3350}body.dark .req-sub{color:#9db6d3}
+#popupModal .pop-card{overflow:visible;margin-top:46px}
+#popBody{max-height:32vh;overflow-y:auto}
+.pop-img{display:block;margin:-76px auto 6px;width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+.pop-sub{font-weight:800;font-size:14px;margin:0 0 8px}
+body .pop-card.pop-christmas{background:linear-gradient(180deg,#b71c1c,#d32f2f);border:3px solid #ffe08a;color:#fff7e0}
+body .pop-card.pop-newyear{background:linear-gradient(180deg,#0b1f3f,#1b3a6b);border:3px solid #e8b94f;color:#fff}
+body .pop-card.pop-valentine{background:linear-gradient(180deg,#be185d,#ec4899);border:3px solid #fecdd3;color:#fff}
+.pop-christmas h3,.pop-newyear h3,.pop-valentine h3{text-align:center;margin:8px 0 6px;font-size:22px;color:#fff3c4}
+.pop-christmas .pop-sub{color:#ffd54f;text-align:center}.pop-newyear .pop-sub{color:#e8b94f;text-align:center}.pop-valentine .pop-sub{color:#fff0f3;text-align:center}
+body .pop-christmas #popBody,body .pop-newyear #popBody,body .pop-valentine #popBody{color:#fff;text-align:center}
+.pop-christmas .pop-x,.pop-newyear .pop-x,.pop-valentine .pop-x{background:rgba(255,255,255,.28);color:#fff}
+.pop-christmas #popActions .secondary,.pop-newyear #popActions .secondary,.pop-valentine #popActions .secondary{background:rgba(255,255,255,.2);color:#fff}
+.pop-christmas #popActions .primary{background:#ffe082;color:#7f1d1d;border-radius:20px;box-shadow:0 4px 0 #c99a00}
+.pop-newyear #popActions .primary{background:#e8b94f;color:#0b1f3f;border-radius:20px}
+.pop-valentine #popActions .primary{background:#fff0f3;color:#9d174d;border-radius:20px}
 </style>
 </head>
 <body>
@@ -820,7 +835,9 @@ body.dark .req{border-bottom-color:#1e3350}body.dark .req-sub{color:#9db6d3}
 <div id="popupModal" class="hidden">
   <div class="pop-card">
     <button type="button" class="pop-x" id="popX" aria-label="Close">✕</button>
+    <img id="popImg" class="pop-img hidden" alt="">
     <h3 id="popTitle"></h3>
+    <div id="popSub" class="pop-sub hidden"></div>
     <div id="popBody"></div>
     <div id="popActions"></div>
   </div>
@@ -2419,6 +2436,9 @@ async function loadPopup() {
   popupData = data;
   $("popTitle").textContent = data.title || "";
   $("popBody").textContent = data.body || "";
+  document.querySelector(".pop-card").className = "pop-card" + (data.theme && data.theme !== "default" ? " pop-" + data.theme : "");
+  $("popSub").textContent = data.subtitle || ""; $("popSub").classList.toggle("hidden", !data.subtitle);
+  if (/^https:\/\//.test(data.image_url || "")) { $("popImg").src = data.image_url; $("popImg").classList.remove("hidden"); } else $("popImg").classList.add("hidden");
   const acts = $("popActions"); acts.replaceChildren();
   const add = (t, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.className = cls; b.onclick = fn; acts.appendChild(b); };
   if (data.kind === "terms") {

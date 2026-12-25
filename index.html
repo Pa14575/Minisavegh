@@ -339,6 +339,15 @@ body.dark .pop-card,body.dark .ms-card{background:#13233a;color:#e6edf7}
 body.dark #popBody{color:#cfe3f7}
 body.dark .ms-num,body.dark .ms-pills button{background:#0f1c30;border-color:#1e3350;color:#e6edf7}
 body.dark .ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981}
+.req{padding:10px 0;border-bottom:1px solid #edf0f5}.req:last-child{border-bottom:0}
+.req-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.req-sub{font-size:12px;color:#718096;margin-top:2px}
+.chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
+.chip.wait{background:#fff2d2;color:#805b0b}.chip.ok{background:#dcfce7;color:#166534}.chip.no{background:#fee2e2;color:#991b1b}
+.steps{display:flex;gap:4px;margin-top:8px}
+.steps span{flex:1;font-size:10px;text-align:center;padding-top:5px;border-top:4px solid #d5dbe6;color:#8a94a6}
+.steps span.on{border-top-color:#f5b400;color:#805b0b}.steps span.on.ok{border-top-color:#16a34a;color:#166534}.steps span.on.no{border-top-color:#dc2626;color:#991b1b}
+body.dark .req{border-bottom-color:#1e3350}body.dark .req-sub{color:#9db6d3}
 </style>
 </head>
 <body>
@@ -518,6 +527,8 @@ body.dark .ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981
     <div class="card" onclick="showCampaignBalance()"><div class="icon">🎁</div><h3>Campaign Savings</h3><p>View campaign deposits, profits and balance.</p></div>
   </div>
 
+  <div id="reqBox" class="hidden"><h3 class="section-title">My Requests</h3><section class="activity" id="myRequests"></section></div>
+
   <h3 class="section-title">Recent Activity</h3>
   <section class="activity" id="recentActivity">Your recent transactions will appear here.</section>
 
@@ -656,7 +667,9 @@ body.dark .ms-pills button.on{background:#10b981;color:#fff;border-color:#10b981
     <button class="primary" type="submit" style="background:#d9ad45;color:#101d35">Create Goal</button>
   </form>
   <p class="message" id="goalMessage" role="status"></p>
+  <p id="goalsSummary" style="font-size:14px;margin:10px 0"></p>
   <div id="goalsList"></div>
+  <p style="font-size:12px;color:#aab6c8">Money in a goal is kept apart from your wallet. To withdraw it, take it out of the goal first.</p>
 </section>
 
 <!-- TRANSACTIONS -->
@@ -1269,7 +1282,8 @@ async function loadMyMinisaveAccount() {
     loadAdvert(),
     loadFeatures(),
     loadMeeting(),
-    loadFeeRate()
+    loadFeeRate(),
+    loadRequests()
   ]);
   loadPopup();
   loadSeasonal();
@@ -1291,6 +1305,7 @@ async function refreshBalances() {
   loadMeeting();
   loadFeeRate();
   loadSeasonal();
+  loadRequests();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
@@ -1872,24 +1887,46 @@ async function loadGoals(userId) {
   box.textContent = "Loading goals...";
   const [w, g] = await Promise.all([
     db.from("wallets").select("balance").eq("user_id", userId).maybeSingle(),
-    db.from("savings_goals").select("goal_name, target_amount, target_date").eq("user_id", userId).order("created_at", { ascending: false })
+    db.from("savings_goals").select("id, goal_name, target_amount, saved_amount, target_date").eq("user_id", userId).order("created_at", { ascending: false })
   ]);
   if (w.error) { box.textContent = "Could not load wallet balance: " + w.error.message; return; }
   if (g.error) { box.textContent = "Could not load goals: " + g.error.message; return; }
-  const bal = Number(w.data?.balance || 0);
+  const bal = Number(w.data?.balance || 0), inGoals = (g.data || []).reduce((t, x) => t + Number(x.saved_amount || 0), 0);
+  $("goalsSummary").textContent = "In your wallet: " + money(bal) + "  ·  In goals: " + money(inGoals);
   if (!g.data || !g.data.length) { box.textContent = "You have not created any savings goals yet."; return; }
   box.replaceChildren();
+  const act = async (goal, dir) => {
+    const word = dir === "in" ? "add to" : "take out of";
+    const v = prompt("How much do you want to " + word + ' "' + goal.goal_name + '"? (GH₵)');
+    if (v === null) return;
+    const amount = Number(v);
+    if (!(amount > 0)) return alert("Enter an amount above zero.");
+    const { data, error } = await db.rpc("goal_move", { p_goal: String(goal.id), p_amount: amount, p_direction: dir });
+    if (error) return alert(error.message);
+    if (data && data.reached) alert("🎉 Congratulations! You reached your goal \"" + goal.goal_name + "\"!");
+    await refreshBalances(); loadGoals(userId);
+  };
   g.data.forEach(goal => {
-    const target = Number(goal.target_amount) || 0;
-    const pct = target > 0 ? Math.min(100, Math.max(0, bal / target * 100)) : 0;
+    const target = Number(goal.target_amount) || 0, saved = Number(goal.saved_amount || 0);
+    const pct = target > 0 ? Math.min(100, Math.max(0, saved / target * 100)) : 0;
     const row = document.createElement("div");
-    row.className = "card";
-    row.style.margin = "14px auto";
-    row.innerHTML = `<div style="font-weight:bold;margin-bottom:8px;color:#08172f">${esc(goal.goal_name)}</div>
-      <div style="font-size:14px;margin-bottom:10px;color:#08172f">Account Balance ${money(bal)} / Target ${money(target)}</div>
-      <div style="height:12px;background:#e5e7eb;border-radius:20px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#d4a017"></div></div>
-      <div style="font-size:13px;margin-top:8px;font-weight:bold;color:#08172f">${pct.toFixed(1)}% completed</div>`;
-    box.appendChild(row);
+    row.className = "card"; row.style.margin = "14px auto";
+    const t = document.createElement("div"); t.style.cssText = "font-weight:bold;margin-bottom:6px;color:#08172f"; t.textContent = goal.goal_name + (pct >= 100 ? " 🎉" : "");
+    const s = document.createElement("div"); s.style.cssText = "font-size:14px;margin-bottom:10px;color:#08172f"; s.textContent = "Saved " + money(saved) + " of " + money(target) + (goal.target_date ? " · by " + new Date(goal.target_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+    const bar = document.createElement("div"); bar.style.cssText = "height:12px;background:#e5e7eb;border-radius:20px;overflow:hidden";
+    const fill = document.createElement("div"); fill.style.cssText = "height:100%;width:" + pct + "%;background:" + (pct >= 100 ? "#16a34a" : "#d4a017"); bar.appendChild(fill);
+    const pc = document.createElement("div"); pc.style.cssText = "font-size:13px;margin:8px 0 10px;font-weight:bold;color:#08172f"; pc.textContent = pct.toFixed(1) + "% completed";
+    const btns = document.createElement("div"); btns.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+    const mk = (label, bg, fg, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.style.cssText = "padding:9px 12px;font-size:13px;border-radius:9px;background:" + bg + ";color:" + fg; b.onclick = fn; btns.appendChild(b); };
+    mk("＋ Add money", "#08172f", "#fff", () => act(goal, "in"));
+    mk("Take out", "#fff2d2", "#805b0b", () => act(goal, "out"));
+    mk("Delete", "#fee2e2", "#991b1b", async () => {
+      if (!confirm('Close "' + goal.goal_name + '"?' + (saved > 0 ? "\nThe " + money(saved) + " saved in it goes back to your wallet." : ""))) return;
+      const { error } = await db.rpc("goal_close", { p_goal: String(goal.id) });
+      if (error) return alert(error.message);
+      await refreshBalances(); loadGoals(userId);
+    });
+    row.append(t, s, bar, pc, btns); box.appendChild(row);
   });
 }
 
@@ -2482,6 +2519,31 @@ function showSanta() {
   else if (t === "valentine") ["💖", "❤️", "💕", "💗", "💖", "💘"].forEach((h, i) => { const s = document.createElement("span"); s.className = "season-heart"; s.textContent = h; s.style.animationDelay = (-i * 1.7) + "s"; st.appendChild(s); });
 }
 
+/* ---------- my requests (status tracker) ---------- */
+async function loadRequests() {
+  const id = await uid(); if (!id) return;
+  const kinds = [["deposits", "Deposit"], ["withdrawals", "Withdrawal"], ["campaign_deposit_requests", "Campaign contribution"], ["campaign_withdrawal_requests", "Campaign withdrawal"]];
+  const res = await Promise.all(kinds.map(k => db.from(k[0]).select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(4)));
+  const since = Date.now() - 30 * 864e5;
+  const rows = res.flatMap((r, i) => (r.data || []).map(x => ({ ...x, kind: kinds[i][1] }))).filter(x => new Date(x.created_at) > since)
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 6);
+  $("reqBox").classList.toggle("hidden", !rows.length);
+  const box = $("myRequests"); box.replaceChildren();
+  rows.forEach(x => {
+    const st = String(x.status || "").toLowerCase(), done = ["approved", "completed", "paid", "confirmed", "success", "successful"].includes(st), bad = st === "rejected";
+    const el = document.createElement("div"); el.className = "req";
+    const top = document.createElement("div"); top.className = "req-top";
+    const t = document.createElement("b"); t.textContent = x.kind + " · " + money(x.amount);
+    const chip = document.createElement("span"); chip.className = "chip " + (done ? "ok" : bad ? "no" : "wait"); chip.textContent = done ? "Approved" : bad ? "Not approved" : "Under review";
+    top.append(t, chip);
+    const sub = document.createElement("div"); sub.className = "req-sub";
+    sub.textContent = (x.ms_reference ? x.ms_reference + " · " : "") + new Date(x.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const steps = document.createElement("div"); steps.className = "steps";
+    [["Submitted", "on" + (done ? " ok" : "")], ["Review", "on" + (done ? " ok" : "")], [done ? "Approved" : bad ? "Rejected" : "Decision", done ? "on ok" : bad ? "on no" : ""]].forEach(([l, cl]) => { const s = document.createElement("span"); s.className = cl; s.textContent = l; steps.appendChild(s); });
+    el.append(top, sub, steps); box.appendChild(el);
+  });
+}
+
 /* ---------- monthly statement ---------- */
 async function makeStatement() {
   const v = $("stMonth").value;
@@ -2497,7 +2559,7 @@ async function makeStatement() {
       db.from("profiles").select("full_name,phone").eq("id", id).maybeSingle()
     ]);
     if (tx.error || w.error) throw new Error("Could not load your records. Please try again.");
-    const sign = t => /withdraw/i.test(String(t || "")) ? -1 : 1;
+    const sign = t => /withdraw|goal_in/i.test(String(t || "")) ? -1 : 1;
     const calc = (rows, key, now, tag) => {
       let after = 0; const inM = [];
       (rows || []).forEach(r => { const d = new Date(r.created_at), a = Number(r.amount) * sign(r[key]); if (d >= end) after += a; else if (d >= start) inM.push({ ...r, a, tag, tp: r[key] }); });
@@ -2505,11 +2567,11 @@ async function makeStatement() {
       return { rows: inM, closing, opening: closing - net };
     };
     const Wl = calc(tx.data, "type", w.data?.balance, ""), Cm = calc(ct.error ? [] : ct.data, "transaction_type", cw.data?.balance, "Campaign · ");
-    const dep = Wl.rows.filter(r => /deposit/i.test(r.tp)), wd = Wl.rows.filter(r => r.a < 0), bon = Wl.rows.filter(r => r.a > 0 && !/deposit/i.test(r.tp));
+    const dep = Wl.rows.filter(r => /deposit/i.test(r.tp)), wd = Wl.rows.filter(r => r.a < 0 && !/goal_/i.test(r.tp)), bon = Wl.rows.filter(r => r.a > 0 && !/deposit|goal_/i.test(r.tp)), glNet = Wl.rows.filter(r => /goal_/i.test(r.tp)).reduce((s, r) => s + r.a, 0);
     const sum = a => a.reduce((s, r) => s + Math.abs(r.a), 0);
     const hasC = Cm.rows.length > 0 || Math.abs(Cm.closing) > 0.004 || Math.abs(Cm.opening) > 0.004;
     const all = [...Wl.rows, ...Cm.rows].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    const WD = 700, rowH = 34, H = 340 + 5 * 40 + (hasC ? 130 : 0) + 90 + Math.max(1, all.length) * rowH + 190;
+    const WD = 700, rowH = 34, H = 340 + 6 * 40 + (hasC ? 130 : 0) + 90 + Math.max(1, all.length) * rowH + 190;
     const c2 = document.createElement("canvas"); c2.width = WD; c2.height = H; const g = c2.getContext("2d");
     const T = (t, x, y, o = {}) => { g.font = (o.b ? "bold " : "") + (o.s || 22) + "px Arial"; g.fillStyle = o.c || "#08172f"; g.textAlign = o.a || "left"; g.fillText(String(t), x, y, o.w); };
     const line = y => { g.fillStyle = "#e6eaf2"; g.fillRect(40, y, 620, 1); };
@@ -2524,6 +2586,7 @@ async function makeStatement() {
     const row = (l, val, b, c) => { yy += 40; line(yy - 28); T(l, 40, yy, { s: 21, b }); T(val, 660, yy, { s: 21, b, a: "right", c: c || "#08172f" }); };
     row("Opening balance", money(Wl.opening)); row("Deposits (" + dep.length + ")", "+ " + money(sum(dep)), 0, "#16a34a");
     row("Withdrawals (" + wd.length + ")", "− " + money(sum(wd)), 0, "#dc2626"); row("Bonuses and wins (" + bon.length + ")", "+ " + money(sum(bon)), 0, "#b7791f");
+    row("To / from savings goals", (glNet < 0 ? "− " : "+ ") + money(Math.abs(glNet)));
     row("Closing balance", money(Wl.closing), 1);
     if (hasC) { yy += 50; T("Campaign savings", 40, yy, { b: 1, s: 24 }); yy += 18; row("Opening balance", money(Cm.opening)); row("Closing balance", money(Cm.closing), 1); }
     yy += 60; T("Transactions", 40, yy, { b: 1, s: 24 }); yy += 14;

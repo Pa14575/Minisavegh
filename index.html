@@ -527,7 +527,7 @@ body.dark .req{border-bottom-color:#1e3350}body.dark .req-sub{color:#9db6d3}
     <div class="card" onclick="showCampaignBalance()"><div class="icon">🎁</div><h3>Campaign Savings</h3><p>View campaign deposits, profits and balance.</p></div>
   </div>
 
-  <div id="reqBox" class="hidden"><h3 class="section-title">My Requests</h3><section class="activity" id="myRequests"></section></div>
+  <div id="reqBox" class="hidden"><h3 class="section-title">Track My Money</h3><section class="activity" id="myRequests"></section></div>
 
   <h3 class="section-title">Recent Activity</h3>
   <section class="activity" id="recentActivity">Your recent transactions will appear here.</section>
@@ -1947,7 +1947,7 @@ async function loadTransactions(userId) {
     v.textContent = money(item.amount);
     row.append(d, v);
     box.appendChild(row);
-    if (i < 5) recent.appendChild(row.cloneNode(true));
+    if (i < 3) recent.appendChild(row.cloneNode(true));
   });
 }
 
@@ -2523,10 +2523,10 @@ function showSanta() {
 async function loadRequests() {
   const id = await uid(); if (!id) return;
   const kinds = [["deposits", "Deposit"], ["withdrawals", "Withdrawal"], ["campaign_deposit_requests", "Campaign contribution"], ["campaign_withdrawal_requests", "Campaign withdrawal"]];
-  const res = await Promise.all(kinds.map(k => db.from(k[0]).select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(4)));
+  const res = await Promise.all(kinds.map(k => db.from(k[0]).select("*").eq("user_id", id).order("created_at", { ascending: false }).limit(1)));
   const since = Date.now() - 30 * 864e5;
   const rows = res.flatMap((r, i) => (r.data || []).map(x => ({ ...x, kind: kinds[i][1] }))).filter(x => new Date(x.created_at) > since)
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 6);
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 1);
   $("reqBox").classList.toggle("hidden", !rows.length);
   const box = $("myRequests"); box.replaceChildren();
   rows.forEach(x => {

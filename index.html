@@ -396,6 +396,11 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 #fxLayer{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 .fx{position:absolute;top:-30px;animation-name:fxFall;animation-timing-function:linear;animation-iteration-count:infinite;filter:drop-shadow(0 0 2px rgba(8,23,47,.35))}
 @keyframes fxFall{0%{transform:translate(0,-30px) rotate(0)}50%{transform:translate(22px,52vh) rotate(180deg)}100%{transform:translate(-10px,112vh) rotate(360deg)}}
+.pill-empty{opacity:.82;animation:none!important}
+.pill-empty::after{display:none!important}
+#botForm{display:flex;gap:8px;align-items:stretch;margin-top:6px}
+#botForm input{width:auto;min-width:0;flex:1;margin:0}
+#botForm button{width:auto;flex:none;margin:0}
 </style>
 </head>
 <body>
@@ -580,12 +585,12 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 
 <div id="fxLayer" aria-hidden="true"></div>
 <div id="floatCards">
-  <div class="card minibox-mini hide-empty" id="miniboxCard" onclick="openMinibox()">
+  <div class="card minibox-mini" id="miniboxCard" onclick="openMinibox()">
     <div class="minibox-mini-icon">📦</div>
     <div><h3>MiniBox</h3><p id="miniboxCardNote">No box right now</p></div>
     <span class="minibox-badge" id="miniboxBadge" hidden>0</span>
   </div>
-  <div class="card minibox-mini spin-card hidden hide-empty" id="spinCard" onclick="openSpin()">
+  <div class="card minibox-mini spin-card hidden" id="spinCard" onclick="openSpin()">
     <div class="minibox-mini-icon">🎁</div>
     <div><h3>Spin &amp; Win</h3><p id="spinCardNote">No spin right now</p></div>
     <span class="minibox-badge" id="spinBadge" hidden>0</span>
@@ -2074,7 +2079,7 @@ async function loadMiniboxCount() {
     mbCount = count || 0;
   } catch (err) { console.error("MiniBox count error:", err); mbCount = 0; }
   $("miniboxCard").classList.toggle("has-box", mbCount > 0);
-  $("miniboxCard").classList.toggle("hide-empty", mbCount === 0);
+  $("miniboxCard").classList.toggle("pill-empty", mbCount === 0);
   $("miniboxBadge").hidden = mbCount === 0;
   $("miniboxBadge").textContent = mbCount;
   $("miniboxCardNote").textContent = mbCount === 0 ? "No box right now" : mbCount === 1 ? "1 box waiting!" : mbCount + " boxes waiting!";
@@ -2320,7 +2325,7 @@ async function loadSpinCount() {
     db.from("spin_tokens").select("prize_label,prize_amount,used_at").not("used_at", "is", null).order("used_at", { ascending: false }).limit(1)
   ]);
   spinCount = a.count || 0;
-  $("spinCard").classList.toggle("hide-empty", spinCount === 0);
+  $("spinCard").classList.toggle("pill-empty", spinCount === 0);
   $("spinBadge").hidden = spinCount === 0; $("spinBadge").textContent = spinCount;
   $("spinCardNote").textContent = spinCount === 0 ? "No spin right now" : spinCount === 1 ? "1 spin waiting!" : spinCount + " spins waiting!";
   $("spinIntro").textContent = spinCount ? "You have " + spinCount + " spin" + (spinCount > 1 ? "s" : "") + ". Tap SPIN!" : (b.count ? "You've already spun this promo. Try again later!" : "No spin right now. MINISAVE will send you one.");

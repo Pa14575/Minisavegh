@@ -766,8 +766,16 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 </section>
 
 <!-- GOALS -->
-<section id="goalsSection" class="page hidden">
-  <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<section id="goalsSection" class="page compact page-light hidden">
+  <button type="button" class="page-back-button page-back-tiny" onclick="showSection(null)">← Back</button>
+  <div class="page-hero-duo">
+    <div class="page-hero half">
+      <img src="/340645.jpg" alt="Saving coins in a jar">
+    </div>
+    <div class="page-hero half">
+      <img src="/340644.jpg" alt="Savings jar with money">
+    </div>
+  </div>
   <h3>Create a Savings Goal</h3>
   <form id="goalForm">
     <input type="text" id="goalName" placeholder="Goal name" required>
@@ -778,7 +786,7 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
   <p class="message" id="goalMessage" role="status"></p>
   <p id="goalsSummary" style="font-size:14px;margin:10px 0"></p>
   <div id="goalsList"></div>
-  <p style="font-size:12px;color:#aab6c8">Money in a goal is kept apart from your wallet. To withdraw it, take it out of the goal first.</p>
+  <p style="font-size:12px;color:#718096">Money in a goal is kept apart from your wallet. To withdraw it, take it out of the goal first.</p>
 </section>
 
 <!-- TRANSACTIONS -->
@@ -2937,7 +2945,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=14").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=15").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>

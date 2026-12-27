@@ -47,10 +47,16 @@ header{background:var(--navy);color:#fff;padding:22px 18px 30px;border-radius:0 
 .welcome h2{color:#fff;margin:25px 0 0;font-size:22px}
 main{max-width:650px;margin:auto;padding:18px}
 
-.savings-banner{background:linear-gradient(120deg,#08172f,#173c63);color:#fff;border-radius:18px;padding:17px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;min-height:115px}
-.savings-banner h3{margin:0 0 8px;color:var(--gold)}
-.savings-banner p{margin:0;font-size:12px;line-height:1.5;max-width:190px}
-.savings-banner img{width:65px;height:65px;object-fit:contain}
+.savings-banner{background:linear-gradient(120deg,#08172f,#173c63);color:#fff;border-radius:18px;padding:0;margin-bottom:18px;min-height:115px;position:relative;overflow:hidden}
+.savings-banner-track{position:relative;min-height:115px}
+.promo-slide{display:none;align-items:center;justify-content:space-between;padding:17px;min-height:115px;gap:12px;animation:fade .45s}
+.promo-slide.active{display:flex}
+.promo-slide h3{margin:0 0 6px;color:var(--gold);font-size:16px}
+.promo-slide p{margin:0;font-size:12px;line-height:1.45;max-width:190px;color:#d4dbea}
+.promo-slide img{width:72px;height:72px;object-fit:cover;border-radius:14px;flex:none;background:#fff2}
+.promo-dots{display:flex;justify-content:center;gap:6px;padding:0 0 10px}
+.promo-dots span{width:7px;height:7px;border-radius:50%;background:#ffffff55}
+.promo-dots span.active{width:18px;border-radius:6px;background:var(--gold)}
 
 .card,.activity{background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 15px #10274708}
 .label{color:var(--muted);font-size:13px}
@@ -529,9 +535,17 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
     <button type="button" class="primary" id="pushBannerOn" style="padding:6px 11px;font-size:12px;border-radius:9px">Turn on</button>
     <button type="button" id="pushBannerX" style="background:#eef1f6;color:#08172f;padding:6px 9px;font-size:12px;border-radius:9px" aria-label="Dismiss">✕</button>
   </div>
-  <div class="savings-banner">
-    <div><h3>Every coin counts!</h3><p>Start small today. Build a better tomorrow.</p></div>
-    <img src="https://cdn-icons-png.flaticon.com/512/3135/3135706.png" alt="Hand holding a coin">
+  <div class="savings-banner" id="promoBanner">
+    <div class="savings-banner-track" id="promoTrack">
+      <div class="promo-slide active" data-fixed="1">
+        <div>
+          <h3>Every coin counts!</h3>
+          <p>Start small today. Build a better tomorrow.</p>
+        </div>
+        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135706.png" alt="Hand holding a coin">
+      </div>
+    </div>
+    <div class="promo-dots" id="promoDots"><span class="active"></span></div>
   </div>
 
   <div class="balance-cards">
@@ -1401,6 +1415,7 @@ async function loadMyMinisaveAccount() {
     loadGoals(user.id),
     loadChristmasCampaign(user.id, profile),
     loadMinisaveCarousel(),
+    loadPromoBannerSlides(),
     loadMiniboxCount(),
     loadAdvert(),
     loadFeatures(),
@@ -2072,6 +2087,58 @@ async function loadTransactions(userId) {
     box.appendChild(row);
     if (i < 3) recent.appendChild(row.cloneNode(true));
   });
+}
+
+/* ---------- promo banner (Every coin counts + admin slides) ---------- */
+(function initPromoBanner() {
+  const track = $("promoTrack"), dots = $("promoDots");
+  let cur = 0, timer, startX = 0;
+  function slides() { return [...track.querySelectorAll(".promo-slide")]; }
+  function paintDots(n) {
+    dots.replaceChildren(...Array.from({ length: n }, (_, i) => {
+      const s = document.createElement("span"); if (i === cur) s.className = "active"; return s;
+    }));
+  }
+  function show(i) {
+    const list = slides(); if (!list.length) return;
+    cur = (i + list.length) % list.length;
+    list.forEach((s, n) => s.classList.toggle("active", n === cur));
+    paintDots(list.length);
+  }
+  function auto() { clearInterval(timer); timer = setInterval(() => show(cur + 1), 4500); }
+  const banner = $("promoBanner");
+  banner.addEventListener("touchstart", e => { startX = e.changedTouches[0].screenX; }, { passive: true });
+  banner.addEventListener("touchend", e => {
+    const diff = e.changedTouches[0].screenX - startX;
+    if (Math.abs(diff) > 40) { show(cur + (diff < 0 ? 1 : -1)); auto(); }
+  }, { passive: true });
+  window.__promoBanner = {
+    rebuild(extra) {
+      [...track.querySelectorAll('.promo-slide:not([data-fixed])')].forEach(el => el.remove());
+      (extra || []).forEach(row => {
+        const slide = document.createElement("div");
+        slide.className = "promo-slide";
+        const text = document.createElement("div");
+        const h = document.createElement("h3"); h.textContent = row.title || "MINISAVE";
+        const p = document.createElement("p"); p.textContent = row.subtitle || "Save small. Grow big.";
+        text.append(h, p);
+        const img = document.createElement("img");
+        img.src = row.image_url; img.alt = row.title || "Promo";
+        slide.append(text, img);
+        track.appendChild(slide);
+      });
+      cur = 0; show(0); auto();
+    }
+  };
+  show(0); auto();
+})();
+
+async function loadPromoBannerSlides() {
+  try {
+    const { data, error } = await db.from("dashboard_promo_slides").select("id,title,subtitle,image_url,sort_order,created_at").order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+    if (error) throw error;
+    if (window.__promoBanner) window.__promoBanner.rebuild(data || []);
+  } catch (err) { console.error("Promo banner load error:", err); }
 }
 
 /* ---------- carousel ---------- */
@@ -2945,7 +3012,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=15").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=16").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>

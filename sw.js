@@ -1,7 +1,7 @@
 // MINISAVE CUSTOMER SERVICE WORKER
 // Save Small. Grow Big.
-const CACHE_NAME = "minisave-customer-v9";
-const APP_FILES = ["/", "/index.html", "/manifest.json", "/icon.svg", "/icon-192.png", "/icon.png"];
+const CACHE_NAME = "minisave-customer-v11";
+const APP_FILES = ["/", "/index.html", "/manifest.json", "/icon.svg", "/icon-192.png", "/icon.png", "/340280.jpg", "/340281.jpg", "/340367.jpg"];
 
 self.addEventListener("install", event => {
   // One missing file no longer stops the whole install

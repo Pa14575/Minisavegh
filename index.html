@@ -96,6 +96,22 @@ nav.bottom-nav{position:sticky;bottom:0;background:#fff;display:flex;justify-con
 .fee-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
 .fee-row.total{border-top:1px solid #d9ad4566;margin-top:4px;padding-top:7px;font-size:14px;color:#ffd36a}
 .page-back-button{background:#d9ad45;color:#101d35;border-radius:9px;padding:12px 17px;display:block}
+.page-back-tiny{position:absolute;top:12px;right:14px;z-index:2;padding:6px 10px;font-size:11px;border-radius:7px;width:auto;margin:0}
+.page-hero{margin:8px auto 14px;border-radius:14px;overflow:hidden;max-width:100%;box-shadow:0 6px 18px #0004;border:1px solid #d9ad4566}
+.page-hero img{display:block;width:100%;height:auto;max-height:160px;object-fit:cover;object-position:center}
+.page-hero.half img{max-height:120px}
+.page-hero-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px auto 14px}
+.page-hero-duo .page-hero{margin:0;border-radius:12px}
+.page-hero-duo .page-hero img{max-height:110px;height:110px}
+.page.compact h3,.page.compact h2{font-size:18px;margin:8px 0 6px}
+.page.compact p{font-size:13px;margin:6px 0 10px;line-height:1.45}
+.page.compact .momo-account-card{padding:12px;margin:10px auto}
+.page.compact input,.page.compact select{padding:10px 12px;margin:6px 0 10px;font-size:14px}
+.page.compact .primary,.page.compact button.primary,.page.compact form button,.page.compact #msPay,.page.compact #msConfirm{padding:10px 12px;font-size:13px;border-radius:9px}
+.page.compact .mtn-pay-button,.page.compact .telecel-pay-button,.page.compact .atmoney-pay-button{min-height:48px;padding:8px 12px;margin:6px 0;font-size:13px;gap:8px}
+.page.compact .network-logo{min-width:32px;height:28px;font-size:12px}
+.page.compact .fee-box{padding:10px;margin:0 0 10px;font-size:12px}
+.page.compact .page-back-button:not(.page-back-tiny){padding:8px 12px;font-size:12px}
 .momo-account-card{background:#182945;border-radius:14px;padding:14px;margin:14px auto}
 .momo-copy-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .copy-btn{background:#eef2f7;border-radius:6px;padding:5px 8px;font-size:14px}
@@ -666,22 +682,25 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 </section>
 
 <!-- DEPOSIT -->
-<section id="depositSection" class="page hidden">
-  <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<section id="depositSection" class="page compact hidden">
+  <button type="button" class="page-back-button page-back-tiny" onclick="showSection(null)">← Back</button>
+  <div class="page-hero">
+    <img src="/340281.jpg" alt="Save small, pay securely with mobile money">
+  </div>
   <h3>Add Money</h3>
   <p>Choose your mobile money network to make a deposit.</p>
   <div id="msBox" class="momo-account-card">
     <p><b>🔒 Save small, securely</b></p>
-    <p style="font-size:13px">Deposit to the MINISAVE susu number. Every deposit is recorded and approved before it reaches your wallet.</p>
+    <p style="font-size:12px;margin:4px 0 8px">Deposit to the MINISAVE susu number. Every deposit is recorded and approved before it reaches your wallet.</p>
     <input type="number" id="msAmount" placeholder="Amount in GH₵" min="1" step="0.01">
     <button type="button" class="primary" id="msPay" style="background:#d9ad45;color:#101d35;width:100%">Pay securely</button>
-    <p style="font-size:13px">After paying, confirm your payment so we can match it:</p>
+    <p style="font-size:12px;margin:8px 0 4px">After paying, confirm your payment so we can match it:</p>
     <input type="text" id="msRef" readonly placeholder="Your MINISAVE reference (MS-…)">
     <input type="tel" id="msMomo" placeholder="MoMo number you paid from">
     <input type="text" id="msTxn" placeholder="MoMo transaction ID or reference" autocomplete="off">
-    <button type="button" class="primary" id="msConfirm" style="width:100%">Confirm payment</button>
+    <button type="button" class="primary" id="msConfirm" style="width:100%;padding:9px 12px;font-size:13px">Confirm payment</button>
     <p class="message" id="msMsg" role="status"></p>
-    <div id="msDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center"></div>
+    <div id="msDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:12px;padding:12px;text-align:center"></div>
   </div>
   <div id="manualDeposit">
   <div class="momo-account-card">
@@ -691,7 +710,7 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
   </div>
   <form id="depositForm">
     <input type="number" id="depositAmount" placeholder="Amount in GH₵" min="1" step="0.01" required>
-    <h4>Select Payment Network</h4>
+    <h4 style="font-size:14px;margin:8px 0 6px;color:#d9ad45">Select Payment Network</h4>
     <button class="mtn-pay-button" type="button" data-net="MTN MoMo" data-amount="depositAmount" data-msg="depositMessage"><span class="network-logo">MTN</span><span>Pay with MTN MoMo</span></button>
     <button class="telecel-pay-button" type="button" data-net="Telecel Cash" data-amount="depositAmount" data-msg="depositMessage"><span class="network-logo">T</span><span>Pay with Telecel Cash</span></button>
     <button class="atmoney-pay-button" type="button" data-net="AT Money" data-amount="depositAmount" data-msg="depositMessage"><span class="network-logo">AT</span><span>Pay with AT Money</span></button>
@@ -704,11 +723,19 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 </section>
 
 <!-- WITHDRAW -->
-<section id="withdrawSection" class="page hidden">
-  <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<section id="withdrawSection" class="page compact hidden">
+  <button type="button" class="page-back-button page-back-tiny" onclick="showSection(null)">← Back</button>
+  <div class="page-hero-duo">
+    <div class="page-hero half">
+      <img src="/340280.jpg" alt="Grow your savings">
+    </div>
+    <div class="page-hero half">
+      <img src="/340367.jpg" alt="Happy withdrawal">
+    </div>
+  </div>
   <h3>Request Withdrawal</h3>
   <p>Submit a withdrawal request. It will remain pending until reviewed.</p>
-  <p id="feeNoteTop" style="color:#ffd36a;font-weight:bold">A platform fee is deducted from every withdrawal.</p>
+  <p id="feeNoteTop" style="color:#ffd36a;font-weight:bold;font-size:13px">A platform fee is deducted from every withdrawal.</p>
   <form id="withdrawForm">
     <input type="number" id="withdrawAmount" placeholder="Amount in GH₵" min="1" step="0.01" required>
     <div id="withdrawFeeNote" class="fee-box"></div>
@@ -716,7 +743,7 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
     <button class="primary" type="submit" style="background:#d9ad45;color:#101d35">Request Withdrawal</button>
   </form>
   <p class="message" id="withdrawMessage" role="status"></p>
-  <div id="withdrawDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center"></div>
+  <div id="withdrawDone" class="hidden" style="background:#16a34a;color:#fff;border-radius:12px;padding:12px;text-align:center"></div>
 </section>
 
 <!-- GOALS -->
@@ -795,8 +822,11 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 </section>
 
 <!-- CAMPAIGN WITHDRAWAL -->
-<section id="campaignWithdrawalSection" class="page hidden">
-  <button type="button" class="page-back-button" onclick="showSection(null)">← Back to Dashboard</button>
+<section id="campaignWithdrawalSection" class="page compact hidden">
+  <button type="button" class="page-back-button page-back-tiny" onclick="showSection(null)">← Back</button>
+  <div class="page-hero half">
+    <img src="/340281.jpg" alt="Campaign savings withdrawal">
+  </div>
   <h2>💸 Campaign Withdrawal</h2>
   <p>Request a withdrawal from your approved MINISAVE campaign savings. Your request will be reviewed by an administrator.</p>
   <form id="campaignWithdrawalForm">
@@ -2888,7 +2918,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=9").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=11").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>

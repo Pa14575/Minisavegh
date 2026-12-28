@@ -454,7 +454,7 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 <!-- MINISAVE WELCOME SPLASH: fixed money-bag icon followed by admin-published slides -->
 <div id="welcomeSplash" aria-label="MINISAVE welcome" role="status">
   <div class="splash-inner">
-    <img id="welcomeSplashImage" src="" alt="MINISAVE welcome slide">
+    <img id="welcomeSplashImage" src="" alt="" aria-hidden="true">
     <div id="welcomeSplashDots" class="splash-dots" aria-hidden="true"></div>
   </div>
 </div>
@@ -1066,7 +1066,14 @@ const initialAuthHash = window.location.hash || "";
     const { data, error } = await db.from("welcome_splash_slides")
       .select("slot,image_url").order("slot", { ascending: true });
     if (error) throw error;
-    slides = (data || []).filter(x => x.image_url).sort((a,b)=>a.slot.localeCompare(b.slot));
+    const publishedSlides = (data || []).filter(x => x.image_url).sort((a,b)=>a.slot.localeCompare(b.slot));
+    // Skip missing or broken image URLs so no broken-image icon/placeholder appears.
+    slides = (await Promise.all(publishedSlides.map(slide => new Promise(resolve => {
+      const probe = new Image();
+      probe.onload = () => resolve(slide);
+      probe.onerror = () => resolve(null);
+      probe.src = slide.image_url;
+    })))).filter(Boolean);
   } catch (e) { console.warn("Welcome splash could not load published slides:", e); }
   if (!slides.length) { overlay.remove(); return; }
   dots.replaceChildren(...Array.from({length: slides.length}, (_,i)=>{
@@ -1088,7 +1095,7 @@ const initialAuthHash = window.location.hash || "";
     timer = setTimeout(() => {
       if (current < slides.length-1) display(current+1,1);
       else { overlay.classList.add("hide"); setTimeout(()=>overlay.remove(),500); }
-    },1800);
+    },2500);
   };
   image.src = slides[0].image_url;
   image.alt = "MINISAVE welcome slide 1";
@@ -1100,14 +1107,14 @@ const initialAuthHash = window.location.hash || "";
       clearTimeout(timer);
       if (diff<0 && current<slides.length-1) display(current+1,1);
       else if (diff>0 && current>0) display(current-1,-1);
-      else timer=setTimeout(()=>{ if(current<slides.length-1) display(current+1,1); else {overlay.classList.add("hide");setTimeout(()=>overlay.remove(),500);} },1800);
+      else timer=setTimeout(()=>{ if(current<slides.length-1) display(current+1,1); else {overlay.classList.add("hide");setTimeout(()=>overlay.remove(),500);} },2500);
     }
   }, {passive:true});
   overlay.addEventListener("keydown", e => {
     if (e.key==='ArrowLeft' && current<slides.length-1) { clearTimeout(timer); display(current+1,1); }
     if (e.key==='ArrowRight' && current>0) { clearTimeout(timer); display(current-1,-1); }
   });
-  timer=setTimeout(()=>{ if(current<slides.length-1) display(current+1,1); else {overlay.classList.add("hide");setTimeout(()=>overlay.remove(),500);} },1800);
+  timer=setTimeout(()=>{ if(current<slides.length-1) display(current+1,1); else {overlay.classList.add("hide");setTimeout(()=>overlay.remove(),500);} },2500);
 })();
 
 const $ = id => document.getElementById(id);

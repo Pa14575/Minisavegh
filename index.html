@@ -21,7 +21,8 @@ button{border:0;border-radius:11px;padding:13px;font-weight:700;cursor:pointer}
 .message{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 
 /* MINISAVE welcome splash */
-#welcomeSplash{position:fixed;inset:0;z-index:100000;background:#BFD7F0;color:#08172f;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:1;transition:opacity .45s ease;overflow:hidden;touch-action:pan-y}
+#welcomeSplash{position:fixed;inset:0;z-index:100000;background:#BFD7F0;color:#08172f;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease;overflow:hidden;touch-action:pan-y}
+#welcomeSplash.ready{opacity:1;visibility:visible;pointer-events:auto}
 #welcomeSplash.hide{opacity:0;pointer-events:none}
 #welcomeSplash .splash-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 #welcomeSplash img{display:block;width:auto;height:auto;max-width:84vw;max-height:78vh;object-fit:contain;border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;will-change:transform,opacity}
@@ -1060,6 +1061,7 @@ const initialAuthHash = window.location.hash || "";
   const overlay = document.getElementById("welcomeSplash");
   const image = document.getElementById("welcomeSplashImage");
   const dots = document.getElementById("welcomeSplashDots");
+  const DISPLAY_MS = 2900;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   let slides = [], current = 0, timer = null, busy = false;
   try {
@@ -1067,7 +1069,6 @@ const initialAuthHash = window.location.hash || "";
       .select("slot,image_url").order("slot", { ascending: true });
     if (error) throw error;
     const publishedSlides = (data || []).filter(x => x.image_url).sort((a,b)=>a.slot.localeCompare(b.slot));
-    // Skip missing or broken image URLs so no broken-image icon/placeholder appears.
     slides = (await Promise.all(publishedSlides.map(slide => new Promise(resolve => {
       const probe = new Image();
       probe.onload = () => resolve(slide);
@@ -1080,25 +1081,37 @@ const initialAuthHash = window.location.hash || "";
     const dot=document.createElement("i"); if(i===0) dot.className="on"; return dot;
   }));
   const paintDots = () => [...dots.children].forEach((d,n)=>d.classList.toggle("on",n===current));
+  const finish = () => { clearTimeout(timer); overlay.classList.add("hide"); setTimeout(()=>overlay.remove(),400); };
+  const scheduleNext = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (current < slides.length-1) display(current+1,1);
+      else finish();
+    }, DISPLAY_MS);
+  };
   const display = async (next, direction=1) => {
     if (busy || next < 0 || next >= slides.length) return;
     busy = true;
-    image.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${direction < 0 ? '35px' : '-35px'})`,opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'});
-    await sleep(180);
     current = next;
     image.src = slides[current].image_url;
     image.alt = "MINISAVE welcome slide " + (current+1);
     paintDots();
-    image.animate([{transform:`translateX(${direction < 0 ? '-35px' : '35px'})`,opacity:0},{transform:'translateX(0)',opacity:1}],{duration:300,easing:'ease-out'});
+    // Animate the incoming image only. Never clear the image or show the
+    // background by itself between slides.
+    image.getAnimations().forEach(a=>a.cancel());
+    image.animate([
+      {transform:`translateX(${direction < 0 ? '-28px' : '28px'})`,opacity:.75},
+      {transform:'translateX(0)',opacity:1}
+    ],{duration:320,easing:'ease-out'});
+    await sleep(320);
     busy = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (current < slides.length-1) display(current+1,1);
-      else { overlay.classList.add("hide"); setTimeout(()=>overlay.remove(),500); }
-    },2500);
+    scheduleNext();
   };
   image.src = slides[0].image_url;
   image.alt = "MINISAVE welcome slide 1";
+  try { if (image.decode) await image.decode(); } catch (_) {}
+  overlay.classList.add("ready");
+  scheduleNext();
   let startX = 0;
   overlay.addEventListener("touchstart", e => { startX=e.changedTouches[0].clientX; }, {passive:true});
   overlay.addEventListener("touchend", e => {
@@ -1107,14 +1120,13 @@ const initialAuthHash = window.location.hash || "";
       clearTimeout(timer);
       if (diff<0 && current<slides.length-1) display(current+1,1);
       else if (diff>0 && current>0) display(current-1,-1);
-      else timer=setTimeout(()=>{ if(current<slides.length-1) display(current+1,1); else {overlay.classList.add("hide");setTimeout(()=>overlay.remove(),500);} },2500);
+      else scheduleNext();
     }
   }, {passive:true});
   overlay.addEventListener("keydown", e => {
     if (e.key==='ArrowLeft' && current<slides.length-1) { clearTimeout(timer); display(current+1,1); }
     if (e.key==='ArrowRight' && current>0) { clearTimeout(timer); display(current-1,-1); }
   });
-  timer=setTimeout(()=>{ if(current<slides.length-1) display(current+1,1); else {overlay.classList.add("hide");setTimeout(()=>overlay.remove(),500);} },2500);
 })();
 
 const $ = id => document.getElementById(id);

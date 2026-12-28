@@ -2105,7 +2105,7 @@ async function loadTransactions(userId) {
     list.forEach((s, n) => s.classList.toggle("active", n === cur));
     paintDots(list.length);
   }
-  function auto() { clearInterval(timer); timer = setInterval(() => show(cur + 1), 4500); }
+  function auto() { clearInterval(timer); timer = setInterval(() => show(cur + 1), 2500); }
   const banner = $("promoBanner");
   banner.addEventListener("touchstart", e => { startX = e.changedTouches[0].screenX; }, { passive: true });
   banner.addEventListener("touchend", e => {

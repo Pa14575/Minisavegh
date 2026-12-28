@@ -20,6 +20,18 @@ button{border:0;border-radius:11px;padding:13px;font-weight:700;cursor:pointer}
 .hidden{display:none!important}
 .message{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 
+/* MINISAVE welcome splash */
+#welcomeSplash{position:fixed;inset:0;z-index:100000;background:linear-gradient(145deg,#08172f,#173c63);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:1;transition:opacity .45s ease}
+#welcomeSplash.hide{opacity:0;pointer-events:none}
+#welcomeSplash .splash-inner{width:min(100%,520px);display:flex;flex-direction:column;align-items:center;gap:18px}
+#welcomeSplash img{width:min(78vw,360px);height:min(58vh,430px);object-fit:contain;border-radius:20px;background:#fff;padding:12px;box-shadow:0 12px 40px #0003}
+#welcomeSplash .splash-brand{font-size:26px;font-weight:900;letter-spacing:2px;color:#e8b94f}
+#welcomeSplash .splash-caption{font-size:14px;color:#e5eaf2;min-height:20px}
+#welcomeSplash .splash-dots{display:flex;gap:8px;justify-content:center}
+#welcomeSplash .splash-dots i{width:7px;height:7px;border-radius:50%;background:#ffffff55}
+#welcomeSplash .splash-dots i.on{width:20px;border-radius:8px;background:#e8b94f}
+@media(prefers-reduced-motion:reduce){#welcomeSplash{transition:none}}
+
 /* auth */
 .auth-screen{max-width:420px;margin:35px auto;padding:25px;background:#fff;border-radius:18px;box-shadow:0 5px 25px #08172f12}
 .auth-screen h2{margin-top:0}
@@ -440,6 +452,16 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 </style>
 </head>
 <body>
+
+<!-- MINISAVE WELCOME SPLASH: fixed money-bag icon followed by admin-published slides -->
+<div id="welcomeSplash" aria-label="MINISAVE welcome" role="status">
+  <div class="splash-inner">
+    <div class="splash-brand">MINISAVE</div>
+    <img id="welcomeSplashImage" src="/icon.png?v=6" alt="MINISAVE money bag icon">
+    <div id="welcomeSplashCaption" class="splash-caption">Save Small. Grow Big.</div>
+    <div id="welcomeSplashDots" class="splash-dots" aria-hidden="true"></div>
+  </div>
+</div>
 
 <!-- AUTH -->
 <div class="auth-screen" id="authArea">
@@ -1044,6 +1066,37 @@ const SUPABASE_URL = "https://gshvkeyncykxkdbwdlum.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Dh8aZfZL4PcoziJx0pmh5g_ms6Fp3uO";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const initialAuthHash = window.location.hash || "";
+
+/* ---------- admin-managed welcome splash ---------- */
+(async function runWelcomeSplash(){
+  const overlay = document.getElementById("welcomeSplash");
+  const image = document.getElementById("welcomeSplashImage");
+  const caption = document.getElementById("welcomeSplashCaption");
+  const dots = document.getElementById("welcomeSplashDots");
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  let slides = [];
+  try {
+    const { data, error } = await db.from("welcome_splash_slides")
+      .select("slot,image_url").order("slot", { ascending: true });
+    if (error) throw error;
+    slides = (data || []).filter(x => x.image_url).sort((a,b)=>a.slot.localeCompare(b.slot));
+  } catch (e) { console.warn("Welcome splash could not load published slides:", e); }
+  // Keep the original MINISAVE money-bag icon as the first screen.
+  dots.replaceChildren(...Array.from({length: slides.length + 1}, (_,i)=>{
+    const dot=document.createElement("i"); if(i===0) dot.className="on"; return dot;
+  }));
+  await sleep(1800);
+  for (let i=0;i<slides.length;i++) {
+    image.src = slides[i].image_url;
+    image.alt = "MINISAVE welcome slide " + (i+1);
+    caption.textContent = "Save Small. Grow Big.";
+    [...dots.children].forEach((d,n)=>d.classList.toggle("on",n===i+1));
+    await sleep(3000);
+  }
+  overlay.classList.add("hide");
+  await sleep(500);
+  overlay.remove();
+})();
 
 const $ = id => document.getElementById(id);
 const money = v => "GH₵ " + Number(v || 0).toFixed(2);
@@ -3012,7 +3065,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=16").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=17").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>

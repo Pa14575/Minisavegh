@@ -555,7 +555,13 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
     <button type="button" id="pushBannerX" style="background:#eef1f6;color:#08172f;padding:6px 9px;font-size:12px;border-radius:9px" aria-label="Dismiss">✕</button>
   </div>
   <div class="savings-banner" id="promoBanner">
-    <div class="savings-banner-track" id="promoTrack"></div>
+    <div class="savings-banner-track" id="promoTrack">
+      <!-- Permanent dashboard feature: Every coin counts. Keep this card even when there are no admin promo slides. -->
+      <div class="promo-slide active" data-fixed>
+        <div><h3>Every coin counts!</h3><p>Start small today. Build a better tomorrow.</p></div>
+        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135706.png" alt="Hand holding a coin">
+      </div>
+    </div>
     <div class="promo-dots" id="promoDots"></div>
   </div>
 

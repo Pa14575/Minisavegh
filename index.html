@@ -13,6 +13,7 @@
 :root{--navy:#08172f;--navy2:#173c63;--gold:#e8b94f;--bg:#f4f6fa;--muted:#718096}
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--navy)}
+body.splash-pending #authArea{visibility:hidden}
 button,input,select{font:inherit}
 button{border:0;border-radius:11px;padding:13px;font-weight:700;cursor:pointer}
 .primary{background:var(--navy);color:#fff}
@@ -450,7 +451,7 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 #botForm button{width:auto;flex:none;margin:0}
 </style>
 </head>
-<body>
+<body class="splash-pending">
 
 <!-- MINISAVE WELCOME SPLASH: fixed money-bag icon followed by admin-published slides -->
 <div id="welcomeSplash" aria-label="MINISAVE welcome" role="status">
@@ -1067,7 +1068,7 @@ const initialAuthHash = window.location.hash || "";
   const overlay = document.getElementById("welcomeSplash");
   const image = document.getElementById("welcomeSplashImage");
   const dots = document.getElementById("welcomeSplashDots");
-  const DISPLAY_MS = 2400;
+  const DISPLAY_MS = 2000;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   let slides = [], current = 0, timer = null, busy = false;
   try {
@@ -1082,12 +1083,12 @@ const initialAuthHash = window.location.hash || "";
       probe.src = slide.image_url;
     })))).filter(Boolean);
   } catch (e) { console.warn("Welcome splash could not load published slides:", e); }
-  if (!slides.length) { overlay.remove(); return; }
+  if (!slides.length) { overlay.remove(); document.body.classList.remove("splash-pending"); return; }
   dots.replaceChildren(...Array.from({length: slides.length}, (_,i)=>{
     const dot=document.createElement("i"); if(i===0) dot.className="on"; return dot;
   }));
   const paintDots = () => [...dots.children].forEach((d,n)=>d.classList.toggle("on",n===current));
-  const finish = () => { clearTimeout(timer); overlay.classList.add("hide"); setTimeout(()=>overlay.remove(),400); };
+  const finish = () => { clearTimeout(timer); overlay.classList.add("hide"); setTimeout(()=>{ overlay.remove(); document.body.classList.remove("splash-pending"); },400); };
   const scheduleNext = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {

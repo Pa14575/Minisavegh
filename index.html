@@ -480,6 +480,10 @@ body.dark #myRequests,body.dark #recentActivity{background:#3a3115;color:#ffe08a
 #appArea #signOutButton{margin:10px 0 8px!important}
 #appArea ~ .minisave-footer,#appArea .minisave-footer{margin-top:0}
 .minisave-footer{margin-top:0}
+/* Space around the carousel, small red Sign Out, gap before footer */
+#appArea .actions{margin-bottom:16px}
+#appArea #signOutButton{display:block;width:auto!important;margin:14px auto 0!important;padding:8px 24px;font-size:13px;background:#c62828;color:#fff}
+#appArea main{padding-bottom:18px}
 </style>
 </head>
 <body class="splash-pending">
@@ -625,7 +629,7 @@ window.splashSaved = (async () => {
   </div>
 
   <!-- CAROUSEL -->
-  <div style="margin:12px 0">
+  <div style="margin:16px 0">
     <div class="minisave-carousel" id="minisaveCarousel">
       <div class="minisave-slide active">
         <img id="carouselCampaignBanner" src="" alt="MINISAVE Campaign" style="display:none">

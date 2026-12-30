@@ -1625,6 +1625,8 @@ async function loadCampaignSavingsDetails() {
     .forEach(x => rows.push({ type: "rejected", amount: x.amount, balance_after: null, description: "Deposit request rejected", campaign_name: x.campaign_name, created_at: x.created_at }));
   wreqs.filter(x => status(x) === "rejected")
     .forEach(x => rows.push({ type: "rejected", amount: x.amount, balance_after: null, description: "Withdrawal request rejected", campaign_name: x.campaign_name, created_at: x.created_at }));
+  const paid = await db.from("reward_payouts").select("amount,campaign_name,paid_at").eq("user_id", user.id).not("paid_at", "is", null);
+  (paid.data || []).forEach(x => rows.push({ type: "rewardpaid", amount: x.amount, balance_after: null, description: "Reward paid to you", campaign_name: x.campaign_name, created_at: x.paid_at }));
   rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   const sum = type => rows.filter(r => r.type === type).reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -1634,6 +1636,7 @@ async function loadCampaignSavingsDetails() {
 
   const META = {
     deposit:    { label: "Deposit",         color: "#16a34a", sign: "+" },
+    rewardpaid: { label: "Reward paid", color: "#b7791f", sign: "−" },
     profit:     { label: "Profit",          color: "#b7791f", sign: "+" },
     withdrawal: { label: "Withdrawal",      color: "#dc2626", sign: "−" },
     pending:    { label: "Pending deposit", color: "#718096", sign: "" },

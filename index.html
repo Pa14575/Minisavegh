@@ -449,6 +449,21 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
 #botForm{display:flex;gap:8px;align-items:stretch;margin-top:6px}
 #botForm input{width:auto;min-width:0;flex:1;margin:0}
 #botForm button{width:auto;flex:none;margin:0}
+/* Savings buttons: smaller, matching the two balance cards */
+.mb-four .card{height:86px;min-height:86px;padding:10px 12px}
+.mb-four .card:nth-child(1),.mb-four .card:nth-child(3){background:linear-gradient(90deg,#bfe6fc,#86c8f0);color:#08172f}
+.mb-four .card:nth-child(2),.mb-four .card:nth-child(4){background:linear-gradient(90deg,#fff9de,#fff0b3);color:#101d35}
+.mb-four .card h3,.mb-four .card p{color:inherit}
+body.dark .mb-four .card:nth-child(1),body.dark .mb-four .card:nth-child(3){background:linear-gradient(90deg,#1d4a73,#163a5c);color:#fff}
+body.dark .mb-four .card:nth-child(2),body.dark .mb-four .card:nth-child(4){background:linear-gradient(90deg,#4a3d10,#5b4a12);color:#fff2c6}
+body.dark .mb-four .card p{color:inherit}
+/* Track My Money and Recent Activity: smaller, in the Withdraw button colour */
+#myRequests,#recentActivity{background:#fff2d2;color:#805b0b;padding:10px 12px;border-radius:12px;font-size:12px}
+#myRequests .req{padding:4px 0}
+#myRequests .req-top{font-size:12px}
+#myRequests .req-sub{font-size:11px;color:inherit}
+#recentActivity .list-item{padding:6px 0;font-size:12px;color:inherit}
+body.dark #myRequests,body.dark #recentActivity{background:#3a3115;color:#ffe08a}
 </style>
 </head>
 <body class="splash-pending">

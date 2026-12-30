@@ -472,6 +472,14 @@ body.dark #myRequests,body.dark #recentActivity{background:#3a3115;color:#ffe08a
 #appArea .actions{margin-top:8px}
 #appArea #advertBox{margin-bottom:12px!important}
 #appArea .mb-four{margin-bottom:8px}
+/* Smaller Add Money and Withdraw, titles, and no gap under Sign Out */
+#appArea .actions button{padding:6px 10px;font-size:13px;min-height:0}
+#appArea .actions svg{width:22px;height:22px}
+#appArea main .section-title:has(+ #recentActivity),#appArea #reqBox .section-title{font-size:13px;padding:4px 10px}
+#appArea main{padding-bottom:0}
+#appArea #signOutButton{margin:10px 0 8px!important}
+#appArea ~ .minisave-footer,#appArea .minisave-footer{margin-top:0}
+.minisave-footer{margin-top:0}
 </style>
 </head>
 <body class="splash-pending">

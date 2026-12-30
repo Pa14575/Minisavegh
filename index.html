@@ -481,7 +481,7 @@ body.dark #myRequests,body.dark #recentActivity{background:#3a3115;color:#ffe08a
 #appArea ~ .minisave-footer,#appArea .minisave-footer{margin-top:0}
 .minisave-footer{margin-top:0}
 /* Space around the carousel, small red Sign Out, gap before footer */
-#appArea .actions{margin-bottom:16px}
+#appArea .actions{margin-bottom:24px}
 #appArea #signOutButton{display:block;width:auto!important;margin:14px auto 0!important;padding:8px 24px;font-size:13px;background:#c62828;color:#fff}
 #appArea main{padding-bottom:18px}
 </style>
@@ -629,7 +629,7 @@ window.splashSaved = (async () => {
   </div>
 
   <!-- CAROUSEL -->
-  <div style="margin:16px 0">
+  <div style="margin:24px 0 16px">
     <div class="minisave-carousel" id="minisaveCarousel">
       <div class="minisave-slide active">
         <img id="carouselCampaignBanner" src="" alt="MINISAVE Campaign" style="display:none">
@@ -2587,6 +2587,8 @@ function showAd(i, slide) {
   if (slide && v.animate) v.animate([{ transform: "translateX(" + (slide === "right" ? -60 : 60) + "px)", opacity: 0 }, { transform: "none", opacity: 1 }], 400);
 }
 async function loadAdvert() {
+  const sw = await db.from("advert_switch").select("enabled").maybeSingle();
+  if (sw.data?.enabled === false) { $("advertVideo").pause(); $("advertBox").classList.add("hidden"); return; }
   const { data, error } = await db.from("adverts").select("title,video_url").order("id");
   if (error) return console.error(error);
   const changed = JSON.stringify(data) !== JSON.stringify(ads);

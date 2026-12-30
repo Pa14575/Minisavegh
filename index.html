@@ -484,6 +484,9 @@ body.dark #myRequests,body.dark #recentActivity{background:#3a3115;color:#ffe08a
 #appArea .actions{margin-bottom:24px}
 #appArea #signOutButton{display:block;width:auto!important;margin:14px auto 0!important;padding:8px 24px;font-size:13px;background:#c62828;color:#fff}
 #appArea main{padding-bottom:18px}
+/* SMS button, opposite Back */
+.sms-owner{position:absolute;top:12px;left:14px;z-index:2;width:auto!important;padding:10px 13px;font-size:14px;font-weight:800;border:2px solid #d9ad45;border-radius:8px;background:#101d35;color:#fff;text-decoration:none}
+#depositSection,#withdrawSection{padding-top:60px!important}
 </style>
 </head>
 <body class="splash-pending">
@@ -781,6 +784,7 @@ window.splashSaved = (async () => {
 <!-- DEPOSIT -->
 <section id="depositSection" class="page compact page-light hidden">
   <button type="button" class="page-back-button page-back-tiny" onclick="showSection(null)">← Back</button>
+  <a class="sms-owner" data-sms="deposit" href="sms:0539030828">📩 Send SMS about deposit</a>
   <div class="page-hero-duo">
     <div class="page-hero half">
       <img src="/340280.jpg" alt="Save small — grow your coins">
@@ -827,6 +831,7 @@ window.splashSaved = (async () => {
 <!-- WITHDRAW -->
 <section id="withdrawSection" class="page compact page-light hidden">
   <button type="button" class="page-back-button page-back-tiny" onclick="showSection(null)">← Back</button>
+  <a class="sms-owner" data-sms="withdraw" href="sms:0539030828">📩 Send SMS about withdrawal</a>
   <div class="page-hero-duo">
     <div class="page-hero half">
       <img src="/340367.jpg" alt="Happy withdrawal">
@@ -3192,6 +3197,24 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js?v=18").catch(err => console.error("Service worker registration failed:", err));
   });
 }
+</script>
+<script>
+// Opens the phone's SMS app with a ready message to MINISAVE
+(() => {
+  const last = {};
+  const val = id => document.getElementById(id)?.value.trim() || "";
+  const read = k => k === "deposit"
+    ? { amount: val("msAmount") || val("depositAmount"), momo: val("msMomo") || val("depositMomo"), ref: val("msTxn") || val("depositReference") }
+    : { amount: val("withdrawAmount"), momo: val("withdrawMomo"), ref: "" };
+  ["deposit", "withdraw"].forEach(k => document.getElementById(k + "Form").addEventListener("submit", () => last[k] = read(k), true));
+  document.getElementById("msConfirm")?.addEventListener("click", () => last.deposit = read("deposit"), true);
+  document.querySelectorAll("[data-sms]").forEach(a => a.addEventListener("click", () => {
+    const k = a.dataset.sms, now = read(k), d = now.amount ? now : last[k] || now;
+    const text = "Hello MINISAVE, I have a " + (k === "deposit" ? "deposit" : "withdrawal") + " request." +
+      (d.amount ? " Amount: GHS " + d.amount + "." : "") + (d.momo ? " MoMo number: " + d.momo + "." : "") + (d.ref ? " Reference: " + d.ref + "." : "");
+    a.href = "sms:0539030828?&body=" + encodeURIComponent(text);
+  }));
+})();
 </script>
 </body>
 </html>

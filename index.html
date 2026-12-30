@@ -23,7 +23,7 @@ button{border:0;border-radius:11px;padding:13px;font-weight:700;cursor:pointer}
 
 /* MINISAVE welcome splash */
 #welcomeSplash{position:fixed;inset:0;z-index:100000;background:#BFD7F0;color:#08172f;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease;overflow:hidden;touch-action:pan-y}
-#welcomeSplash.ready{opacity:1;visibility:visible;pointer-events:auto}
+#welcomeSplash.ready{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #welcomeSplash.hide{opacity:0;pointer-events:none}
 #welcomeSplash .splash-inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 #welcomeSplash img{display:block;width:auto;height:auto;max-width:84vw;max-height:78vh;object-fit:contain;border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;will-change:transform,opacity}
@@ -460,6 +460,22 @@ body.dark #msCopy{background:#e8b94f;color:#08172f}
     <div id="welcomeSplashDots" class="splash-dots" aria-hidden="true"></div>
   </div>
 </div>
+<script>
+// Show the first saved slide at once, without waiting for the server
+window.splashSaved = (async () => {
+  try {
+    const cache = await caches.open("minisave-splash");
+    const urls = JSON.parse(localStorage.getItem("splashSlides") || "[]");
+    const local = await Promise.all(urls.map(async u => { const r = await cache.match(u); return r ? URL.createObjectURL(await r.blob()) : null; }));
+    if (!local.length || local.includes(null)) return [];
+    const img = document.getElementById("welcomeSplashImage");
+    img.src = local[0];
+    await img.decode().catch(() => {});
+    document.getElementById("welcomeSplash").classList.add("ready");
+    return local;
+  } catch (e) { return []; }
+})();
+</script>
 
 <!-- AUTH -->
 <div class="auth-screen" id="authArea">
@@ -1071,17 +1087,36 @@ const initialAuthHash = window.location.hash || "";
   const DISPLAY_MS = 2000;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   let slides = [], current = 0, timer = null, busy = false;
-  try {
-    const { data, error } = await db.from("welcome_splash_slides")
-      .select("slot,image_url").order("slot", { ascending: true });
+  // Fetch published slides and save them on the phone for the next opening
+  const refresh = async () => {
+    const { data, error } = await db.from("welcome_splash_slides").select("slot,image_url").order("slot", { ascending: true });
     if (error) throw error;
-    const publishedSlides = (data || []).filter(x => x.image_url).sort((a,b)=>a.slot.localeCompare(b.slot));
-    slides = (await Promise.all(publishedSlides.map(slide => new Promise(resolve => {
-      const probe = new Image();
-      probe.onload = () => resolve(slide);
-      probe.onerror = () => resolve(null);
-      probe.src = slide.image_url;
-    })))).filter(Boolean);
+    const urls = (data || []).filter(x => x.image_url).map(x => x.image_url);
+    (async () => {
+      const cache = await caches.open("minisave-splash");
+      await Promise.all(urls.map(async u => {
+        const r = await fetch(u, { cache: "no-cache" });
+        if (r.ok) await cache.put(u, r);
+      }));
+      for (const old of await cache.keys()) if (!urls.includes(old.url)) await cache.delete(old);
+      localStorage.setItem("splashSlides", JSON.stringify(urls));
+    })().catch(e => console.warn("Slides not saved:", e));
+    return urls;
+  };
+  try {
+    const saved = await window.splashSaved;
+    if (saved.length) {
+      slides = saved.map(image_url => ({ image_url }));
+      refresh().catch(e => console.warn("Slides not refreshed:", e));
+    } else {
+      const urls = await refresh();
+      slides = (await Promise.all(urls.map(image_url => new Promise(resolve => {
+        const probe = new Image();
+        probe.onload = () => resolve({ image_url });
+        probe.onerror = () => resolve(null);
+        probe.src = image_url;
+      })))).filter(Boolean);
+    }
   } catch (e) { console.warn("Welcome splash could not load published slides:", e); }
   if (!slides.length) { overlay.remove(); document.body.classList.remove("splash-pending"); return; }
   dots.replaceChildren(...Array.from({length: slides.length}, (_,i)=>{
@@ -1498,6 +1533,7 @@ async function loadMyMinisaveAccount() {
 
   authArea.style.display = "none";
   appArea.style.display = "block";
+  recordVisit();
   document.body.classList.add("in-app");
 
   await Promise.all([
@@ -1536,6 +1572,12 @@ async function refreshBalances() {
   loadSeasonal();
   loadRequests();
 }
+// Counts app visits (the database ignores repeats within 5 minutes)
+async function recordVisit() {
+  const { error } = await db.rpc("record_visit");
+  if (error) console.error("Visit not recorded:", error.message);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") recordVisit(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); });
 setInterval(() => { if (!document.hidden && appArea.style.display === "block") refreshBalances(); }, 30000);
 
@@ -3106,8 +3148,8 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    if ("caches" in window) caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=17").catch(err => console.error("Service worker registration failed:", err));
+    if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
+    navigator.serviceWorker.register("/sw.js?v=18").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>

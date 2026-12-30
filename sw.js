@@ -1,6 +1,6 @@
 // MINISAVE CUSTOMER SERVICE WORKER
 // Save Small. Grow Big.
-const CACHE_NAME = "minisave-customer-v17";
+const CACHE_NAME = "minisave-customer-v18";
 const APP_FILES = ["/", "/index.html", "/manifest.json", "/icon.svg", "/icon-192.png", "/icon.png", "/340280.jpg", "/340281.jpg", "/340367.jpg", "/340441.jpg", "/340644.jpg", "/340645.jpg"];
 
 self.addEventListener("install", event => {
@@ -12,7 +12,7 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME && k !== "minisave-splash").map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

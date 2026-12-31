@@ -3195,7 +3195,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=47").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=49").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
@@ -3397,6 +3397,14 @@ body.dark #appArea main .welcome h2{color:#8ec5f5;text-shadow:0 4px 4px rgba(0,0
 #menuShade{z-index:99993!important}
 #sideMenu{z-index:99994!important;box-shadow:6px 0 18px rgba(0,0,0,.3)}
 #advertPage{z-index:99992!important}
+/* Advertisement list */
+#advertPage #advertBox{display:none!important}
+#advertPage .ad-none,#advertPage #advertBox.hidden+.ad-none{display:block}
+#advertPage .ad-none[hidden]{display:none!important}
+.ad-item{max-width:300px;margin:0 auto 18px;background:#fff;color:#101d35;border-radius:14px;padding:12px}
+.ad-item h4{margin:0 0 8px;font-size:15px}
+.ad-item video{display:block;width:100%;height:135px;object-fit:contain;background:#000;border-radius:10px}
+.ad-item p{margin:8px 0 0;font-size:13px;line-height:1.45;white-space:pre-line}
 </style>
 <script>
 // Side menu, greeting by time of day, and compact dashboard layout
@@ -3442,15 +3450,36 @@ body.dark #appArea main .welcome h2{color:#8ec5f5;text-shadow:0 4px 4px rgba(0,0
   document.addEventListener("touchstart", () => {}, { passive: true });
   adPage.append(back, make("h3", { textContent: "Advertisement" }), adBox, none);
   app.append(adPage);
-  video.addEventListener("play", () => { if (adPage.hidden) video.pause(); });
-  adBtn.onclick = async () => {
+  // Each advert gets its own video and description
+  const list = make("div", { id: "advertCards" });
+  adPage.append(list);
+  video.addEventListener("play", () => video.pause()); // the old single player stays off
+  const stopAds = () => list.querySelectorAll("video").forEach(v => v.pause());
+  list.addEventListener("play", e => list.querySelectorAll("video").forEach(v => { if (v !== e.target) v.pause(); }), true);
+  new MutationObserver(() => { if (adPage.hidden) stopAds(); }).observe(adPage, { attributes: true });
+  const showAds = async () => {
+    none.textContent = "Loading...";
+    none.hidden = false;
+    list.replaceChildren();
+    const sw = await db.from("advert_switch").select("enabled").maybeSingle();
+    const { data, error } = sw.data?.enabled === false ? { data: [] } : await db.from("adverts").select("*").order("id");
+    if (error) { none.textContent = "Could not load the adverts. Please try again."; return; }
+    none.textContent = "No advertisement right now.";
+    none.hidden = !!data.length;
+    list.replaceChildren(...data.map(ad => {
+      const item = make("article", { className: "ad-item" });
+      const v = make("video", { src: ad.video_url, controls: true, playsInline: true, muted: true, preload: "metadata" });
+      item.append(make("h4", { textContent: ad.title || "" }), v, make("p", { textContent: ad.description || "" }));
+      return item;
+    }));
+    if (!adPage.hidden) list.querySelector("video")?.play().catch(() => {});
+  };
+  adBtn.onclick = () => {
     if (typeof showSection === "function") showSection(null);
     adPage.hidden = false;
-    if (!adBox.classList.contains("hidden")) video.play().catch(() => {});
-    if (typeof loadAdvert === "function") await loadAdvert();
-    if (!adPage.hidden && !adBox.classList.contains("hidden")) video.play().catch(() => {});
+    showAds();
   };
-  back.onclick = () => { adPage.hidden = true; video.pause(); };
+  back.onclick = () => { adPage.hidden = true; };
   const setMenu = open => { menu.classList.toggle("open", open); shade.hidden = !open; shade.style.background = ""; };
   btn.onclick = () => setMenu(true);
   shade.onclick = () => setMenu(false);

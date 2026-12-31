@@ -3195,7 +3195,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=38").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=47").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
@@ -3388,6 +3388,15 @@ body.dark #appArea header .tagline{color:#9db6d3}
 #timeIcon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;background:linear-gradient(145deg,#1e3a8a,#0b1734)}
 #timeIcon[data-part="morning"]{background:linear-gradient(145deg,#fdba74,#fde68a)}
 #timeIcon[data-part="afternoon"]{background:linear-gradient(145deg,#38bdf8,#bae6fd)}
+/* Yellow name with a base shadow */
+#appArea main .welcome #greetText{color:#4b5d80}
+body.dark #appArea main .welcome #greetText{color:#9db6d3}
+#appArea main .welcome h2{color:#1d4a75;text-shadow:0 4px 4px rgba(8,23,47,.35)}
+body.dark #appArea main .welcome h2{color:#8ec5f5;text-shadow:0 4px 4px rgba(0,0,0,.6)}
+/* Menu stays above the page it opens */
+#menuShade{z-index:99993!important}
+#sideMenu{z-index:99994!important;box-shadow:6px 0 18px rgba(0,0,0,.3)}
+#advertPage{z-index:99992!important}
 </style>
 <script>
 // Side menu, greeting by time of day, and compact dashboard layout
@@ -3435,17 +3444,27 @@ body.dark #appArea header .tagline{color:#9db6d3}
   app.append(adPage);
   video.addEventListener("play", () => { if (adPage.hidden) video.pause(); });
   adBtn.onclick = async () => {
-    setMenu(false);
+    if (typeof showSection === "function") showSection(null);
     adPage.hidden = false;
     if (!adBox.classList.contains("hidden")) video.play().catch(() => {});
     if (typeof loadAdvert === "function") await loadAdvert();
     if (!adPage.hidden && !adBox.classList.contains("hidden")) video.play().catch(() => {});
   };
   back.onclick = () => { adPage.hidden = true; video.pause(); };
-  const setMenu = open => { menu.classList.toggle("open", open); shade.hidden = !open; };
+  const setMenu = open => { menu.classList.toggle("open", open); shade.hidden = !open; shade.style.background = ""; };
   btn.onclick = () => setMenu(true);
   shade.onclick = () => setMenu(false);
-  menu.addEventListener("click", e => { if (e.target.closest(".card,.menu-home")) setMenu(false); });
+  // The page opens behind the menu; tapping empty space closes the menu
+  menu.addEventListener("click", e => {
+    const card = e.target.closest(".card"), home = e.target.closest(".menu-home");
+    if (card && !card.classList.contains("menu-ad")) {
+      const ad = document.getElementById("advertPage");
+      if (ad) { ad.hidden = true; document.getElementById("advertVideo")?.pause(); }
+    }
+    if (home) { if (typeof showSection === "function") showSection(null); document.getElementById("advertPage").hidden = true; document.getElementById("advertVideo")?.pause(); }
+    if (home || card?.classList.contains("menu-opp")) setMenu(false);
+    else if (card) shade.style.background = "rgba(0,0,0,.18)";
+  });
   menu.querySelector(".menu-home").addEventListener("click", () => window.scrollTo(0, 0));
 
   // MINI hops, then SAVE: on each visit to the dashboard and every 2 minutes

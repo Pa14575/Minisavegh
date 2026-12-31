@@ -3194,7 +3194,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=32").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=35").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
@@ -3335,6 +3335,38 @@ header .logo.hop span{animation:hop .9s ease-out .9s}
 #sideMenu .mb-four .card{margin:0!important}
 #appArea header #menuBtn{width:29px;height:29px;gap:3px;border-radius:6px;margin-right:14px;box-shadow:2px 2px 0 rgba(16,29,53,.28)}
 #menuBtn i{width:18px;height:3px}
+/* White top bar and greeting row */
+#appArea header{background:#fff;color:#0f172a;border-radius:0;padding:12px 12px;border-bottom:1px solid #e5eaf3;box-shadow:0 4px 14px rgba(16,29,53,.06)}
+body.santa #appArea header{padding-top:12px}
+body.santa #appArea header:has(#seasonTrack:not(.hidden)){padding-top:44px}
+#santaTrack{display:none!important}
+#appArea header .tagline{display:none}
+#appArea header .logo{color:#0f172a;font-size:17px;letter-spacing:0}
+#appArea header .logo span{color:#1e73d8;text-shadow:none}
+#appArea header #menuBtn{background:transparent!important;box-shadow:none;margin-right:8px;width:30px;height:34px}
+#menuBtn i{width:23px;height:3px}
+#appArea header .top-actions{display:flex;align-items:center;gap:6px}
+#appArea header #themeBtn,#appArea header #notificationBell{width:34px;height:34px;min-height:0;border-radius:50%;border:2px solid #e5eaf3;background:#f8fafc;color:#475569;display:flex;align-items:center;justify-content:center;padding:0;font-size:15px!important}
+#appArea header #notificationBell svg{width:19px;height:19px}
+#appArea header .profile{width:36px;height:36px;margin:0;background-color:#1d5fd8;color:#fff}
+#balPill{width:auto;min-height:0;margin:0;padding:8px 12px;border:0;border-radius:20px;background:linear-gradient(100deg,#2563eb,#0ea5e9);color:#fff;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 5px 12px rgba(37,99,235,.35)}
+#appArea main .welcome{display:grid;grid-template-columns:48px 1fr;column-gap:12px;align-items:center;margin:0 0 14px}
+#appArea main .welcome::before{content:attr(data-icon);grid-row:span 2;width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#1e3a8a,#0b1734);display:flex;align-items:center;justify-content:center;font-size:22px}
+#appArea main .welcome #greetText{margin:0;font-size:13px;color:#4b5d80;align-self:end}
+#appArea main .welcome h2{margin:0!important;font-size:21px;color:#1670d8;text-shadow:none;align-self:start}
+#appArea main .welcome h2::after{content:" 👋"}
+body.dark #appArea header{background:#0f1c30;color:#e6edf7;border-color:#1e3350}
+body.dark #appArea header .logo{color:#e6edf7}
+body.dark #menuBtn i{background:#fff!important}
+body.dark #appArea header #themeBtn,body.dark #appArea header #notificationBell{background:#13233a;border-color:#1e3350;color:#e6edf7}
+body.dark #appArea main .welcome #greetText{color:#9db6d3}
+#sideMenu .mb-four .card.menu-opp{background:linear-gradient(90deg,#fff9de,#fff0b3);color:#101d35}
+body.dark #sideMenu .mb-four .card.menu-opp{background:#4a3d10;color:#fff2c6}
+/* Smaller greeting icon, one look for each time of day */
+#appArea main .welcome{grid-template-columns:36px 1fr;column-gap:10px}
+#appArea main .welcome::before{width:36px;height:36px;border-radius:11px;font-size:17px}
+#appArea main .welcome[data-part="morning"]::before{background:linear-gradient(145deg,#fdba74,#fde68a)}
+#appArea main .welcome[data-part="afternoon"]::before{background:linear-gradient(145deg,#38bdf8,#bae6fd)}
 </style>
 <script>
 // Side menu, greeting by time of day, and compact dashboard layout
@@ -3348,7 +3380,10 @@ header .logo.hop span{animation:hop .9s ease-out .9s}
   welcome.prepend(greet);
   const sayHello = () => {
     const h = new Date().getHours();
-    greet.textContent = (h >= 4 && h < 12 ? "Good morning" : h >= 12 && h < 17 ? "Good afternoon" : "Good evening") + " 👋";
+    const part = h >= 4 && h < 12 ? ["Good morning", "🌅", "morning"] : h >= 12 && h < 17 ? ["Good afternoon", "☀️", "afternoon"] : ["Good evening", "🌙", "evening"];
+    greet.textContent = part[0];
+    welcome.dataset.icon = part[1];
+    welcome.dataset.part = part[2];
   };
   sayHello(); setInterval(sayHello, 60000);
   document.addEventListener("visibilitychange", sayHello);
@@ -3398,6 +3433,23 @@ header .logo.hop span{animation:hop .9s ease-out .9s}
   new IntersectionObserver(e => { if (e[0].isIntersecting) hop(); }).observe(logo);
   setInterval(hop, 120000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) hop(); });
+
+  // Greeting sits below the white top bar
+  q("main").prepend(welcome);
+
+  // Balance pill in the top bar
+  const pill = make("button", { id: "balPill", type: "button" }), wallet = q("#walletBalance");
+  const showBal = () => { pill.textContent = "GH₵ " + wallet.textContent.replace(/[^\d.,]/g, "").replace(/^\./, ""); };
+  showBal();
+  new MutationObserver(showBal).observe(wallet, { childList: true, characterData: true, subtree: true });
+  pill.onclick = () => showSection("depositSection");
+  q(".top-actions").insertBefore(pill, q("#profileInitial"));
+
+  // Opportunities link in the menu
+  const opp = make("div", { className: "card menu-opp" });
+  opp.innerHTML = '<div class="icon">💼</div><h3>Opportunities</h3>';
+  opp.onclick = () => window.open("https://opportunityghana.site", "_blank", "noopener");
+  menu.querySelector(".grid.mb-four").append(opp);
 
   // Balances and buttons in one card
   const balances = q(".balance-cards"), actions = q(".actions"), money = make("div", { id: "moneyCard" });

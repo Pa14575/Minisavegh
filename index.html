@@ -3194,7 +3194,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=18").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=26").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
@@ -3214,6 +3214,139 @@ if ("serviceWorker" in navigator) {
       (d.amount ? " Amount: GHS " + d.amount + "." : "") + (d.momo ? " MoMo number: " + d.momo + "." : "") + (d.ref ? " Reference: " + d.ref + "." : "");
     a.href = "sms:0539030828?&body=" + encodeURIComponent(text);
   }));
+})();
+</script>
+<style>
+#menuBtn{background:none;border:0;color:inherit;font-size:26px;width:auto;margin:0 22px 0 0;padding:0 4px;min-height:0}
+.top>.brand-wrap{display:flex;align-items:center}
+#greetText{font-size:15px;font-weight:700;margin-top:28px}
+header .welcome h2{margin-top:2px!important}
+#menuShade{position:fixed;inset:0;background:#0008;z-index:9000}
+#sideMenu{position:fixed;top:0;bottom:0;left:0;width:min(290px,82vw);z-index:9001;background:#fff;color:#101d35;padding:calc(18px + env(safe-area-inset-top,0px)) 16px;overflow-y:auto;transform:translateX(-105%);transition:transform .25s;visibility:hidden}
+#sideMenu.open{transform:none;visibility:visible}
+#sideMenu .menu-head{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;border-bottom:1px solid #dde2ec;padding-bottom:12px}
+#sideMenu small{display:block;color:#8a96ad;letter-spacing:2px;margin:18px 0 8px}
+#sideMenu .menu-home{background:none;color:inherit;font-weight:700;padding:4px 0;width:auto}
+#sideMenu .grid.mb-four{display:flex;flex-direction:column;gap:10px;margin:0}
+#sideMenu .mb-four .card{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center;gap:12px;height:auto;min-height:56px;padding:10px 12px;margin:0;width:100%;text-align:left;cursor:pointer}
+#sideMenu .mb-four .card h3{margin:0;font-size:14px}
+#sideMenu .mb-four .card p{display:none}
+#sideMenu .mb-four .card .icon{margin:0;font-size:22px}
+body.dark #sideMenu{background:#101d35;color:#fff}
+#moneyCard{background:#fff;border-radius:18px;padding:8px;margin:10px 0;box-shadow:0 4px 12px #0b17301a}
+body.dark #moneyCard{background:#162544}
+#appArea #moneyCard .balance-cards{margin:0;padding:0;background:none;box-shadow:none;border:0}
+#appArea #moneyCard .actions{margin:8px 0 0}
+.fold>.section-title{cursor:pointer;display:block!important;width:100%!important;margin:8px 0 0!important}
+#appArea .fold>.section-title{background:#fff2d2;color:#805b0b;border-radius:12px;padding:10px 12px!important}
+body.dark #appArea .fold>.section-title{background:#3a3115;color:#ffe08a}
+.fold>.section-title::after{content:" ›"}
+.fold.open>.section-title::after{content:" ⌄"}
+.fold:not(.open)>section{display:none}
+#appArea .minisave-carousel,#appArea .minisave-slide{min-height:112px}
+#appArea .minisave-slide.active:not(:first-child){flex-direction:row;justify-content:flex-start;gap:14px;text-align:left}
+#appArea .minisave-slide:not(:first-child) img{margin:0;flex:none}
+#appArea #advertVideo{height:150px!important}
+/* 3D shadow on the bottom right */
+#appArea #moneyCard{padding:10px 13px 13px 10px}
+#appArea #moneyCard .balance-card{box-shadow:5px 5px 0 rgba(16,29,53,.28),8px 9px 14px rgba(16,29,53,.22)}
+#appArea #moneyCard .actions{margin-top:14px;gap:12px}
+#appArea #moneyCard .actions button{box-shadow:5px 5px 0 rgba(16,29,53,.28),8px 9px 14px rgba(16,29,53,.22)}
+#appArea #moneyCard .actions button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 rgba(16,29,53,.28)}
+#advertPage{position:fixed;inset:0;z-index:8500;background:#101d35;color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 14px;overflow-y:auto}
+#advertPage[hidden]{display:none}
+#advertPage h3{text-align:center;margin:20px 0}
+#advertPage .ad-back{width:auto;background:#d9ad45;color:#101d35;padding:9px 14px;border-radius:9px}
+#appArea #advertPage #advertVideo{height:auto!important;max-width:100%!important;max-height:65vh}
+#advertPage .ad-none{display:none;text-align:center}
+#advertPage #advertBox.hidden+.ad-none{display:block}
+/* Equal menu cards, spacing, shadow and touch effect */
+#sideMenu .grid.mb-four{gap:18px;padding:0 8px 12px 0}
+#sideMenu .mb-four .card{box-sizing:border-box;height:58px!important;min-height:58px!important;border-radius:13px;border:0;box-shadow:5px 5px 0 rgba(16,29,53,.28),8px 9px 14px rgba(16,29,53,.22);transition:transform .12s,box-shadow .12s,filter .12s}
+#sideMenu .mb-four .card .icon{width:28px;text-align:center;flex:none}
+#appArea #moneyCard .actions button{transition:transform .12s,box-shadow .12s,filter .12s}
+@media (hover:hover){#appArea #moneyCard .actions button:hover,#sideMenu .mb-four .card:hover{filter:brightness(1.07);transform:translateY(-2px)}}
+#appArea #moneyCard .actions button:active,#sideMenu .mb-four .card:active{filter:brightness(.93);transform:translate(3px,3px);box-shadow:2px 2px 0 rgba(16,29,53,.28)}
+#sideMenu .mb-four .card.menu-ad{background:linear-gradient(90deg,#bfe6fc,#86c8f0);color:#08172f}
+body.dark #sideMenu .mb-four .card.menu-ad{background:linear-gradient(90deg,#1d4a73,#163a5c);color:#fff}
+#appArea header #menuBtn{background:#fff;color:#000;border:0;border-radius:10px;width:44px;height:44px;flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;margin-right:16px;box-shadow:3px 3px 0 rgba(16,29,53,.28);font-size:0}
+#menuBtn i{display:block;width:24px;height:3.5px;border-radius:2px;background:#000}
+#appArea header #menuBtn{height:52px;gap:3.5px}
+#menuBtn i{height:3px}
+#menuBtn span{font-size:9.5px;font-weight:900;letter-spacing:.8px;line-height:1;color:#000;margin-bottom:2px}
+#appArea header #menuBtn{height:46px;width:46px;gap:4.5px;background:#fff!important;filter:none;opacity:1}
+#menuBtn i{width:28px;height:5px;background:#000!important;border-radius:2px}
+</style>
+<script>
+// Side menu, greeting by time of day, and compact dashboard layout
+(() => {
+  const app = document.getElementById("appArea");
+  const q = sel => app.querySelector(sel);
+  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+
+  // Greeting
+  const welcome = q("header .welcome"), greet = make("div", { id: "greetText" });
+  welcome.prepend(greet);
+  const sayHello = () => {
+    const h = new Date().getHours();
+    greet.textContent = (h >= 4 && h < 12 ? "Good morning" : h >= 12 && h < 17 ? "Good afternoon" : "Good evening") + " 👋";
+  };
+  sayHello(); setInterval(sayHello, 60000);
+  document.addEventListener("visibilitychange", sayHello);
+
+  // Menu holding the four savings buttons
+  const top = q("header .top"), wrap = make("div", { className: "brand-wrap" });
+  const btn = make("button", { id: "menuBtn", type: "button", innerHTML: "<i></i><i></i><i></i>" });
+  btn.setAttribute("aria-label", "Open menu");
+  const brand = top.firstElementChild;
+  top.prepend(wrap); wrap.append(btn, brand);
+  const menu = make("nav", { id: "sideMenu" }), shade = make("div", { id: "menuShade", hidden: true });
+  menu.innerHTML = '<div class="menu-head"><img src="/icon.png" width="46" alt="">MINISAVE</div><small>MAIN</small><button type="button" class="menu-home">🏠 Dashboard</button><small>YOUR SAVINGS</small>';
+  const grid = q(".grid.mb-four"), gridTitle = grid.previousElementSibling;
+  menu.append(grid); gridTitle.remove();
+  app.append(shade, menu);
+
+  // Advertisement: its own screen, opened from the menu
+  const adBtn = make("div", { className: "card menu-ad" });
+  adBtn.innerHTML = '<div class="icon">📺</div><h3>Advertisement</h3>';
+  const adPage = make("div", { id: "advertPage", hidden: true });
+  const back = make("button", { type: "button", className: "ad-back", textContent: "← Back" });
+  const none = make("p", { className: "ad-none", textContent: "No advertisement right now." });
+  const adBox = q("#advertBox"), video = q("#advertVideo");
+  grid.append(adBtn);
+  document.addEventListener("touchstart", () => {}, { passive: true });
+  adPage.append(back, make("h3", { textContent: "Advertisement" }), adBox, none);
+  app.append(adPage);
+  video.addEventListener("play", () => { if (adPage.hidden) video.pause(); });
+  adBtn.onclick = async () => {
+    setMenu(false);
+    adPage.hidden = false;
+    if (!adBox.classList.contains("hidden")) video.play().catch(() => {});
+    if (typeof loadAdvert === "function") await loadAdvert();
+    if (!adPage.hidden && !adBox.classList.contains("hidden")) video.play().catch(() => {});
+  };
+  back.onclick = () => { adPage.hidden = true; video.pause(); };
+  const setMenu = open => { menu.classList.toggle("open", open); shade.hidden = !open; };
+  btn.onclick = () => setMenu(true);
+  shade.onclick = () => setMenu(false);
+  menu.addEventListener("click", e => { if (e.target.closest(".card,.menu-home")) setMenu(false); });
+  menu.querySelector(".menu-home").addEventListener("click", () => window.scrollTo(0, 0));
+
+  // Balances and buttons in one card
+  const balances = q(".balance-cards"), actions = q(".actions"), money = make("div", { id: "moneyCard" });
+  if (actions.previousElementSibling?.classList.contains("label")) actions.previousElementSibling.remove();
+  balances.before(money); money.append(balances, actions);
+  const req = q("#reqBox");
+  money.after(req);
+
+  // Tap to open Track My Money and Recent Activity
+  const recent = q("#recentActivity"), recentBox = make("div", {});
+  recent.previousElementSibling.before(recentBox);
+  recentBox.append(recentBox.nextElementSibling, recent);
+  [req, recentBox].forEach(box => {
+    box.classList.add("fold");
+    box.querySelector(".section-title").addEventListener("click", () => box.classList.toggle("open"));
+  });
 })();
 </script>
 </body>

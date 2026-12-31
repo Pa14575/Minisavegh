@@ -696,7 +696,7 @@ window.splashSaved = (async () => {
     <a href="#" onclick="showSection('termsSection');return false">Terms &amp; Conditions</a>
     <a href="#" onclick="showSection('contactSection');return false">Contact MINISAVE</a>
   </div>
-  <small>© 2026 MINISAVE. All rights reserved.</small><br><small style="opacity:.6">Version 3 · fee on withdrawals</small>
+  <small>© 2026 MINISAVE. All rights reserved.</small>
 </footer>
 
 <div id="fxLayer" aria-hidden="true"></div>
@@ -2261,7 +2261,7 @@ async function loadTransactions(userId) {
     v.textContent = money(item.amount);
     row.append(d, v);
     box.appendChild(row);
-    if (i < 3) recent.appendChild(row.cloneNode(true));
+    if (i < 2) recent.appendChild(row.cloneNode(true));
   });
 }
 
@@ -3194,7 +3194,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=26").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=32").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
@@ -3276,6 +3276,65 @@ body.dark #sideMenu .mb-four .card.menu-ad{background:linear-gradient(90deg,#1d4
 #menuBtn span{font-size:9.5px;font-weight:900;letter-spacing:.8px;line-height:1;color:#000;margin-bottom:2px}
 #appArea header #menuBtn{height:46px;width:46px;gap:4.5px;background:#fff!important;filter:none;opacity:1}
 #menuBtn i{width:28px;height:5px;background:#000!important;border-radius:2px}
+/* Logo hop */
+header .logo b,header .logo span{display:inline-block;font:inherit}
+header .logo.hop b{animation:hop .9s ease-out}
+header .logo.hop span{animation:hop .9s ease-out .9s}
+@keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-16px) scale(1.12)}65%{transform:translateY(0) scale(1.1,.85)}80%{transform:translateY(-4px)}}
+/* Smaller menu button and menu cards */
+#appArea header #menuBtn{width:36px;height:36px;min-height:0;gap:3.5px;border-radius:8px;margin-right:14px}
+#menuBtn i{width:22px;height:4px}
+#sideMenu{width:min(240px,70vw)}
+#sideMenu .grid.mb-four{gap:14px}
+#sideMenu .mb-four .card{width:188px!important;height:44px!important;min-height:44px!important;padding:6px 10px;gap:9px;border-radius:11px}
+#sideMenu .mb-four .card h3{font-size:12px}
+#sideMenu .mb-four .card .icon{font-size:17px;width:22px}
+/* Smaller campaign slide */
+#appArea .minisave-carousel,#appArea .minisave-slide{min-height:104px}
+#appArea .minisave-slide:first-child{padding:7px}
+#appArea .minisave-slide:first-child img{height:62px}
+#appArea .minisave-slide:first-child h3{font-size:12px;margin:3px 0}
+#appArea .minisave-slide:first-child button{margin-top:2px;padding:4px 9px}
+/* Tiny white Track My Money button */
+#appArea #reqBox>.section-title{display:inline-block!important;width:auto!important;background:#fff!important;color:#000!important;font-size:10.5px;padding:5px 10px!important;border-radius:20px;box-shadow:2px 2px 5px rgba(16,29,53,.25)}
+#reqBox>.section-title::before{content:"🔍 "}
+#reqBox>.section-title::after{content:""!important}
+/* White Recent Activity with black text */
+#appArea .fold #recentActivity,#appArea .fold>.section-title:has(+#recentActivity){background:#fff!important;color:#000!important}
+#appArea #recentActivity *{color:#000!important}
+/* Small Sign Out */
+#appArea #signOutButton{padding:5px 14px;font-size:11px;min-height:0;margin-top:8px!important}
+#appArea main{padding-bottom:8px}
+/* Compact footer in the header colour */
+.minisave-footer{background:linear-gradient(90deg,#a8dcf9,#5fb0e4);color:#08172f;padding:8px 10px;margin:0;border-top:0}
+.minisave-footer .footer-brand{color:#08172f;font-size:12px;letter-spacing:1px}
+.minisave-footer p{color:#08172f;font-size:9px;margin:1px 0 4px}
+.minisave-footer .footer-links{gap:10px;margin-bottom:3px}
+.minisave-footer .footer-links a{color:#08172f;font-size:10px}
+.minisave-footer small{color:#08172f;font-size:8.5px}
+/* Even smaller menu sections */
+#sideMenu{width:min(200px,60vw)}
+#sideMenu .menu-head{font-size:15px;padding-bottom:8px}
+#sideMenu .menu-head img{width:32px}
+#sideMenu small{margin:12px 0 6px;font-size:9px}
+#sideMenu .menu-home{font-size:12px}
+#sideMenu .grid.mb-four{gap:11px}
+#sideMenu .mb-four .card{width:150px!important;height:34px!important;min-height:34px!important;padding:4px 8px;gap:6px;border-radius:9px;box-shadow:3px 3px 0 rgba(16,29,53,.28),5px 6px 9px rgba(16,29,53,.2)}
+#sideMenu .mb-four .card h3{font-size:10px}
+#sideMenu .mb-four .card .icon{font-size:13px;width:16px}
+#sideMenu{width:min(172px,52vw);padding-left:12px;padding-right:12px}
+#sideMenu .grid.mb-four{gap:10px}
+#sideMenu .mb-four .card{width:132px!important;height:29px!important;min-height:29px!important;padding:2px 7px;gap:5px;border-radius:8px}
+#sideMenu .mb-four .card h3{font-size:9px}
+#sideMenu .mb-four .card .icon{font-size:11px;width:13px}
+/* Even vertical rhythm in the menu */
+#sideMenu .menu-head{margin:0;padding-bottom:14px}
+#sideMenu small{margin:16px 0!important;line-height:1}
+#sideMenu .menu-home{display:block;margin:0!important;padding:0!important;min-height:0;line-height:1.2;text-align:left}
+#sideMenu .grid.mb-four{gap:24px;margin:0!important;padding:0 0 12px}
+#sideMenu .mb-four .card{margin:0!important}
+#appArea header #menuBtn{width:29px;height:29px;gap:3px;border-radius:6px;margin-right:14px;box-shadow:2px 2px 0 rgba(16,29,53,.28)}
+#menuBtn i{width:18px;height:3px}
 </style>
 <script>
 // Side menu, greeting by time of day, and compact dashboard layout
@@ -3331,6 +3390,14 @@ body.dark #sideMenu .mb-four .card.menu-ad{background:linear-gradient(90deg,#1d4
   shade.onclick = () => setMenu(false);
   menu.addEventListener("click", e => { if (e.target.closest(".card,.menu-home")) setMenu(false); });
   menu.querySelector(".menu-home").addEventListener("click", () => window.scrollTo(0, 0));
+
+  // MINI hops, then SAVE: on each visit to the dashboard and every 2 minutes
+  const logo = q("header .logo"), mini = make("b", { textContent: "MINI" });
+  if (logo.firstChild?.nodeType === 3) logo.replaceChild(mini, logo.firstChild);
+  const hop = () => { logo.classList.remove("hop"); void logo.offsetWidth; logo.classList.add("hop"); };
+  new IntersectionObserver(e => { if (e[0].isIntersecting) hop(); }).observe(logo);
+  setInterval(hop, 120000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) hop(); });
 
   // Balances and buttons in one card
   const balances = q(".balance-cards"), actions = q(".actions"), money = make("div", { id: "moneyCard" });

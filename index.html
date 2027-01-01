@@ -3196,7 +3196,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=52").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=59").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
@@ -3412,6 +3412,42 @@ body.dark #appArea main .welcome h2{color:#8ec5f5;text-shadow:0 4px 4px rgba(0,0
 #appArea .fold>.section-title:has(+#recentActivity){display:inline-block!important;width:auto!important;padding:9px 18px!important;font-size:13px!important;border-radius:22px;box-shadow:2px 2px 5px rgba(16,29,53,.25)}
 #appArea .fold:not(.open)>#recentActivity{display:none}
 #appArea .fold>#recentActivity{max-width:290px;margin-top:6px;padding:7px 12px}
+/* Claim Reward screen */
+#claimPage{position:fixed;inset:0;z-index:99992;background:#101d35;color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 18px;overflow-y:auto;text-align:center}
+#claimPage[hidden],#claimPage [hidden]{display:none}
+#claimPage>*{max-width:320px;margin-left:auto;margin-right:auto}
+#claimPage .claim-back{display:block;margin-left:0;width:auto;background:#d9ad45;color:#101d35;padding:9px 14px;border-radius:9px}
+#claimPage h3{margin:24px auto 16px}
+#claimPage input{display:block;width:100%;box-sizing:border-box;text-align:center;font-size:18px;text-transform:uppercase;padding:13px;border-radius:10px;border:0;margin-bottom:12px}
+#claimPage #claimBtn,#claimPage #claimOpen{display:block;width:100%;background:#d9ad45;color:#101d35;font-weight:800;padding:13px;border-radius:10px}
+/* Glowing, shining gift box */
+#floatCards .gift-card{position:relative;overflow:hidden;background:linear-gradient(120deg,#ffd54f,#ff9f1c);animation:giftGlow 1.6s ease-in-out infinite}
+#floatCards .gift-card.hidden{display:none}
+#floatCards .gift-card h3{color:#3b1d00}
+#floatCards .gift-card .minibox-mini-icon{display:inline-block;animation:giftWiggle 2.4s ease-in-out infinite}
+#floatCards .gift-card::before{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:giftShine 2.2s linear infinite;pointer-events:none}
+#floatCards .gift-card .minibox-mini-icon{font-size:20px}
+@keyframes giftGlow{0%,100%{box-shadow:0 0 8px 2px rgba(255,196,0,.6)}50%{box-shadow:0 0 14px 5px rgba(255,196,0,.9)}}
+@keyframes giftShine{0%{left:-60%}60%,100%{left:130%}}
+@keyframes giftWiggle{0%,70%,100%{transform:rotate(0)}76%,88%{transform:rotate(-14deg)}82%,94%{transform:rotate(14deg)}}
+/* Big gift box that bursts when a code is accepted */
+#bigGift{position:relative;height:110px;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+#bigGift span{font-size:72px;filter:drop-shadow(0 0 16px #ffc400);animation:giftBob 2s ease-in-out infinite}
+#bigGift.burst span{animation:giftPop 1.2s ease-out}
+#bigGift i{position:absolute;left:50%;top:50%;font-style:normal;font-size:20px;pointer-events:none;animation:giftFly 1.3s ease-out forwards}
+@keyframes giftBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes giftPop{0%{transform:scale(1)}20%{transform:scale(.75) rotate(-10deg)}45%{transform:scale(1.55) rotate(8deg)}100%{transform:scale(1)}}
+@keyframes giftFly{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.2);opacity:0}}
+/* Refer a Friend (same look as Claim Reward) */
+#sideMenu .mb-four .card.menu-refer{background:linear-gradient(90deg,#fff9de,#fff0b3);color:#101d35}
+#sideMenu .mb-four .card.menu-refer.hidden{display:none!important}
+#referPage{position:fixed;inset:0;z-index:99992;background:#101d35;color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 18px;overflow-y:auto;text-align:center}
+#referPage[hidden]{display:none}
+#referPage>*{max-width:320px;margin-left:auto;margin-right:auto}
+#referPage .claim-back{display:block;margin-left:0;width:auto;background:#d9ad45;color:#101d35;padding:9px 14px;border-radius:9px}
+#referPage input{display:block;width:100%;box-sizing:border-box;text-align:center;font-size:18px;text-transform:uppercase;padding:12px;border-radius:10px;border:0;margin-bottom:10px}
+#referPage #refShare,#referPage #refJoin{display:block;width:100%;background:#d9ad45;color:#101d35;font-weight:800;padding:12px;border-radius:10px}
+#invitedNote{background:#fff0b3;color:#101d35;border-radius:10px;padding:10px;text-align:center;font-weight:700;font-size:13px}
 </style>
 <script>
 // Side menu, greeting by time of day, and compact dashboard layout
@@ -3526,6 +3562,98 @@ body.dark #appArea main .welcome h2{color:#8ec5f5;text-shadow:0 4px 4px rgba(0,0
   opp.innerHTML = '<div class="icon">💼</div><h3>Opportunities</h3>';
   opp.onclick = () => window.open("https://opportunityghana.site", "_blank", "noopener");
   menu.querySelector(".grid.mb-four").append(opp);
+
+  // Claim Reward: enter a code, receive a MiniBox
+  const claimCard = make("div", { id: "giftCard", className: "card minibox-mini gift-card hidden" });
+  claimCard.innerHTML = '<div class="minibox-mini-icon">🎁</div><h3>Reward</h3>';
+  const claimPage = make("div", { id: "claimPage", hidden: true });
+  claimPage.innerHTML = '<button type="button" class="claim-back">← Back</button><h3>Claim Reward</h3><div id="bigGift"><span>🎁</span></div><input id="claimCode" placeholder="Paste your code" autocomplete="off" maxlength="20"><button type="button" id="claimBtn">Claim</button><p id="claimMsg"></p>';
+  document.getElementById("floatCards").prepend(claimCard);
+  // The admin switches the gift box on or off
+  const checkGift = async () => {
+    const { data } = await db.from("claim_switch").select("enabled").maybeSingle();
+    claimCard.classList.toggle("hidden", !data?.enabled);
+  };
+  new IntersectionObserver(e => { if (e[0].isIntersecting) checkGift(); }).observe(q("header .logo"));
+  setInterval(() => { if (!document.hidden) checkGift(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkGift(); });
+  app.append(claimPage);
+  const cl = sel => claimPage.querySelector(sel);
+  claimCard.onclick = () => { if (typeof showSection === "function") showSection(null); claimPage.hidden = false; cl("#claimMsg").textContent = ""; };
+  cl(".claim-back").onclick = () => claimPage.hidden = true;
+  cl("#claimBtn").onclick = async () => {
+    const code = cl("#claimCode").value.trim(), msg = cl("#claimMsg"), b = cl("#claimBtn");
+    if (!code) { msg.textContent = "Enter your code first."; return; }
+    b.disabled = true; msg.textContent = "Checking...";
+    const { data, error } = await db.rpc("claim_reward_code", { p_code: code });
+    b.disabled = false;
+    if (error) { msg.textContent = error.message; return; }
+    const gift = cl("#bigGift");
+    gift.classList.add("burst");
+    for (let i = 0; i < 24; i++) {
+      const bit = make("i", { textContent: ["✨", "🪙", "🎉", "⭐"][i % 4] }), a = (i / 24) * 2 * Math.PI, r = 90 + (i % 3) * 35;
+      bit.style.setProperty("--x", Math.cos(a) * r + "px");
+      bit.style.setProperty("--y", Math.sin(a) * r + "px");
+      gift.append(bit);
+      setTimeout(() => bit.remove(), 1400);
+    }
+    setTimeout(() => gift.classList.remove("burst"), 1400);
+    cl("#claimCode").value = ""; msg.textContent = "🎉 GH₵ " + Number(data).toFixed(2) + " added to your Available Balance!";
+    if (typeof refreshBalances === "function") refreshBalances();
+  };
+
+  // Refer a Friend: in the menu only while the admin has it on
+  const fromLink = new URLSearchParams(location.search).get("ref");
+  if (fromLink) localStorage.setItem("refCode", fromLink.slice(0, 20));
+  // An invite link opens straight on registration
+  if (fromLink) {
+    document.getElementById("showRegister").click();
+    document.getElementById("registerForm").before(make("p", { id: "invitedNote", textContent: "🎉 A friend invited you! Create your account below." }));
+  }
+  const refCard = make("div", { className: "card menu-refer hidden" });
+  refCard.innerHTML = '<div class="icon">🤝</div><h3>Refer a Friend</h3>';
+  menu.querySelector(".grid.mb-four").append(refCard);
+  const refPage = make("div", { id: "referPage", hidden: true });
+  refPage.innerHTML = '<button type="button" class="claim-back">← Back</button><h3>Refer a Friend</h3><p id="refInfo"></p><input id="refMine" readonly><button type="button" id="refShare">Share my link</button><p id="refCount"></p><p>Did a friend invite you?</p><input id="refEnter" placeholder="Friend’s code" maxlength="20"><button type="button" id="refJoin">Use code</button><p id="refMsg"></p>';
+  app.append(refPage);
+  const rf = sel => refPage.querySelector(sel);
+  let refShareLink = "";
+  const checkRefer = async () => {
+    const { data: s } = await db.from("referral_settings").select("*").maybeSingle();
+    refCard.classList.toggle("hidden", !s?.enabled);
+    if (!s?.enabled) { refPage.hidden = true; return null; }
+    const saved = localStorage.getItem("refCode");
+    if (saved && app.style.display === "block") {
+      const { error } = await db.rpc("join_referral", { p_code: saved });
+      if (!error || /referral|own code/i.test(error.message)) localStorage.removeItem("refCode");
+    }
+    return s;
+  };
+  refCard.onclick = async () => {
+    if (typeof showSection === "function") showSection(null);
+    refPage.hidden = false; rf("#refMsg").textContent = "";
+    const s = await checkRefer(); if (!s) return;
+    const { data, error } = await db.rpc("my_referral");
+    if (error || !data) { rf("#refInfo").textContent = error?.message || "Referrals are closed."; return; }
+    refShareLink = location.origin + "/?ref=" + data.code;
+    rf("#refInfo").textContent = "Earn GH₵ " + Number(s.reward).toFixed(2) + " when a new friend’s deposit of GH₵ " + Number(s.min_deposit).toFixed(2) + " or more is approved. Up to " + s.max_friends + " friends.";
+    rf("#refMine").value = data.code;
+    rf("#refCount").textContent = "Invited: " + data.invited + " · Rewarded: " + data.paid;
+  };
+  rf(".claim-back").onclick = () => refPage.hidden = true;
+  rf("#refShare").onclick = async () => {
+    if (!refShareLink) return;
+    const text = "Save with MINISAVE. Join with my link: " + refShareLink;
+    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); rf("#refMsg").textContent = "Link copied."; } } catch (e) {}
+  };
+  rf("#refJoin").onclick = async () => {
+    const { error } = await db.rpc("join_referral", { p_code: rf("#refEnter").value });
+    rf("#refMsg").textContent = error ? error.message : "Code accepted!";
+  };
+  menu.addEventListener("click", e => { if (e.target.closest(".card,.menu-home") && !e.target.closest(".menu-refer")) refPage.hidden = true; });
+  new MutationObserver(() => { if (app.style.display === "block") checkRefer(); }).observe(app, { attributes: true, attributeFilter: ["style"] });
+  btn.addEventListener("click", checkRefer);
+  setTimeout(checkRefer, 3000);
 
   // Balances and buttons in one card
   const balances = q(".balance-cards"), actions = q(".actions"), money = make("div", { id: "moneyCard" });

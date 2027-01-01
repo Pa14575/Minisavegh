@@ -3196,7 +3196,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=59").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=61").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
@@ -3585,7 +3585,7 @@ body.dark #appArea main .welcome h2{color:#8ec5f5;text-shadow:0 4px 4px rgba(0,0
     const code = cl("#claimCode").value.trim(), msg = cl("#claimMsg"), b = cl("#claimBtn");
     if (!code) { msg.textContent = "Enter your code first."; return; }
     b.disabled = true; msg.textContent = "Checking...";
-    const { data, error } = await db.rpc("claim_reward_code", { p_code: code });
+    const { data, error } = await db.rpc("mm_claim_redeem", { p_code: code });
     b.disabled = false;
     if (error) { msg.textContent = error.message; return; }
     const gift = cl("#bigGift");
@@ -3598,7 +3598,15 @@ body.dark #appArea main .welcome h2{color:#8ec5f5;text-shadow:0 4px 4px rgba(0,0
       setTimeout(() => bit.remove(), 1400);
     }
     setTimeout(() => gift.classList.remove("burst"), 1400);
-    cl("#claimCode").value = ""; msg.textContent = "🎉 GH₵ " + Number(data).toFixed(2) + " added to your Available Balance!";
+    cl("#claimCode").value = ""; // Read the amount whatever shape the server sends; otherwise look up the record just made
+    const pick = d => Number(Array.isArray(d) ? pick(d[0]) : d && typeof d === "object" ? d.amount ?? d.reward ?? d.value : d);
+    let amount = pick(data);
+    if (!(amount > 0)) {
+      const last = await db.from("transactions").select("amount").ilike("description", "Claim Reward%").order("created_at", { ascending: false }).limit(1);
+      amount = Number(last.data?.[0]?.amount);
+    }
+    const cedis = amount > 0 ? (Number.isInteger(amount) ? amount : amount.toFixed(2)) + (amount === 1 ? " cedi is" : " cedis is") : "Your reward is";
+    msg.textContent = "🎉 " + cedis + " added to your balance!";
     if (typeof refreshBalances === "function") refreshBalances();
   };
 

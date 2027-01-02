@@ -1897,7 +1897,10 @@ async function loadChristmasCampaign(userId, profile) {
         and appear in your Campaign Savings history.
       </p>`;
 
-    const jb = $("joinCampaign");
+    // Both registration labels must use the same working click handler.
+    // The campaign page uses joinCampaign before the start date and
+    // joinChristmasCampaign once the campaign has started.
+    const jb = $("joinCampaign") || $("joinChristmasCampaign");
 
     if (jb) {
       jb.addEventListener("click", async () => {
@@ -3196,7 +3199,7 @@ setInterval(() => { if (!$("botSection").classList.contains("hidden")) { botChec
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     if ("caches" in window) caches.keys().then(keys => keys.filter(k => k !== "minisave-splash").forEach(k => caches.delete(k)));
-    navigator.serviceWorker.register("/sw.js?v=63").catch(err => console.error("Service worker registration failed:", err));
+    navigator.serviceWorker.register("/sw.js?v=64").catch(err => console.error("Service worker registration failed:", err));
   });
 }
 </script>
